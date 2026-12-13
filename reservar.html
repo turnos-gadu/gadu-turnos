@@ -368,6 +368,9 @@
       var DIAS_REQUEST = 0;
       // I121 · si la RPC de rango no está aplicada, se cae al camino por día.
       var RANGO_DISPONIBLE = true;
+      // I121 fase 2 · slots del rango para reutilizar sin la 11.ª llamada.
+      var RANGO_SLOTS = null;
+      var RANGO_SLOTS_MS = 60000;
 
       function profesionalPorId(id) {
         for (var i = 0; i < PROFESIONALES.length; i++) {
@@ -650,6 +653,36 @@
           /function .*does not exist|no existe la funci[oó]n|could not find the function/i.test(mensaje);
       }
 
+      function guardarSlotsRango(servicio, profesionalId, fechas, diasRango) {
+        var dias = {};
+        fechas.forEach(function (fecha, indice) {
+          var dia = diasRango && diasRango[indice];
+          if (!dia || dia.ok === false) return;
+          dias[fecha] = {
+            slots: Array.isArray(dia.slots) ? dia.slots : [],
+            configurado: !!dia.configurado,
+            cerrado: !!dia.cerrado
+          };
+        });
+        RANGO_SLOTS = {
+          servicio: String(servicio),
+          profesional: String(profesionalId || ''),
+          expira: Date.now() + RANGO_SLOTS_MS,
+          dias: dias
+        };
+      }
+
+      function slotsDelRango(fecha, servicio, profesionalId) {
+        if (!RANGO_SLOTS) return null;
+        if (Date.now() > RANGO_SLOTS.expira) {
+          RANGO_SLOTS = null;
+          return null;
+        }
+        if (RANGO_SLOTS.servicio !== String(servicio)) return null;
+        if (RANGO_SLOTS.profesional !== String(profesionalId || '')) return null;
+        return RANGO_SLOTS.dias[fecha] || null;
+      }
+
       async function pintarDias() {
         var cont = $('dias-chips');
         var estado = $('dias-estado');
@@ -657,6 +690,8 @@
         if (!cont || !SALON || !fechaInput) return;
         var servicio = String(($('reserva-servicio') || {}).value || '');
         if (!servicio) return;
+        // Al cambiar de servicio/profesional o recargar días, la caché vieja no sirve.
+        RANGO_SLOTS = null;
 
         var token = ++DIAS_REQUEST;
         var hoy = fechaLocalISO();
@@ -665,10 +700,12 @@
         for (var i = 0; i < DIAS_VISIBLES; i++) fechas.push(sumarDias(hoy, i));
 
         var resultados = null;
+        var vinoDeRango = false;
         if (RANGO_DISPONIBLE) {
           try {
             var diasRango = await pedirDisponibilidadRango(hoy, servicio, profesionalId, DIAS_VISIBLES);
             if (diasRango.length === fechas.length) {
+              vinoDeRango = true;
               resultados = diasRango.map(function (dia) {
                 if (!dia || dia.ok === false) return null;
                 return {
@@ -684,6 +721,9 @@
           }
         }
         if (token !== DIAS_REQUEST) return;
+
+        // Solo se cachea lo que vino del rango (no el fallback por día).
+        if (vinoDeRango) guardarSlotsRango(servicio, profesionalId, fechas, diasRango);
 
         if (!resultados) {
           resultados = await Promise.all(fechas.map(function (fecha) {
@@ -821,8 +861,14 @@
         }
 
         try {
-          var datos = await pedirDisponibilidad(fecha, servicio, profesionalId);
-          if (token !== SLOTS_REQUEST) return;
+          // I121 fase 2 · si el día vino del rango (mismo servicio + profesional
+          // y dentro de los 60 s), se reutilizan los slots sin otra llamada.
+          var cache = slotsDelRango(fecha, servicio, profesionalId);
+          var datos = cache;
+          if (!datos) {
+            datos = await pedirDisponibilidad(fecha, servicio, profesionalId);
+            if (token !== SLOTS_REQUEST) return;
+          }
 
           pintarHoras(datos.slots, datos.configurado, datos.cerrado, profesionalId);
           select.disabled = false;
@@ -1071,6 +1117,9 @@
             var detalle = datos && (datos.message || datos.details || datos.hint);
             throw new Error(detalle || 'solicitud_fallida');
           }
+
+          // I121 · después de reservar, la próxima selección vuelve a pedir al servidor.
+          RANGO_SLOTS = null;
 
           var profesionalFinal = profesionalPorId(datos.profesional_id) || profesional;
           var etiquetaFinal = profesionalFinal ? etiquetaProfesional(profesionalFinal) : 'Profesional';

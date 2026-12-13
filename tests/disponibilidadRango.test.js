@@ -82,7 +82,31 @@ test('reservar · fallback automático si la RPC no está aplicada', () => {
   assert.match(reservar, /resultados = await Promise\.all\(fechas\.map/);
 });
 
-test('reservar · actualizarSlots sigue consultando un solo día', () => {
-  assert.match(reservar, /var datos = await pedirDisponibilidad\(fecha, servicio, profesionalId\);/);
+test('reservar · actualizarSlots reutiliza el rango y consulta si no hay caché', () => {
+  assert.match(reservar, /var cache = slotsDelRango\(fecha, servicio, profesionalId\);/);
+  assert.match(reservar, /datos = await pedirDisponibilidad\(fecha, servicio, profesionalId\);/);
+  assert.match(reservar, /if \(token !== SLOTS_REQUEST\) return;/);
   assert.match(reservar, /pintarHoras\(datos\.slots, datos\.configurado, datos\.cerrado, profesionalId\);/);
+});
+
+test('reservar · caché del rango por servicio+profesional y TTL', () => {
+  assert.match(reservar, /var RANGO_SLOTS = null;/);
+  assert.match(reservar, /var RANGO_SLOTS_MS = 60000;/);
+  assert.match(reservar, /function guardarSlotsRango\(/);
+  assert.match(reservar, /function slotsDelRango\(/);
+  assert.match(reservar, /RANGO_SLOTS\.servicio !== String\(servicio\)/);
+  assert.match(reservar, /RANGO_SLOTS\.profesional !== String\(profesionalId \|\| ''\)/);
+  assert.match(reservar, /Date\.now\(\) > RANGO_SLOTS\.expira/);
+});
+
+test('reservar · solo cachea si vino del rango y refresca en fallback', () => {
+  assert.match(reservar, /var vinoDeRango = false;/);
+  assert.match(reservar, /vinoDeRango = true;/);
+  assert.match(reservar, /if \(vinoDeRango\) guardarSlotsRango\(/);
+  assert.match(reservar, /Al cambiar de servicio\/profesional o recargar días, la caché vieja no sirve\./);
+});
+
+test('reservar · invalida la caché después de reservar', () => {
+  assert.match(reservar, /después de reservar, la próxima selección vuelve a pedir al servidor/);
+  assert.match(reservar, /RANGO_SLOTS = null;\s*\n\s*var profesionalFinal/);
 });
