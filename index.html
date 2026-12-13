@@ -6355,12 +6355,12 @@
                         <p class="setting-note">Tu página web y tu catálogo, conectados con la agenda. Se administran desde GADU Control.</p>
                         <p id="gadu-control-estado" class="gadu-control-estado" role="status" aria-live="polite"></p>
                         <div class="gadu-control-grid">
-                            <a id="gadu-control-landing" class="gadu-control-card" href="https://gaducontrol.vercel.app/login?origen=turnos" target="_blank" rel="noopener noreferrer">
+                            <a id="gadu-control-landing" class="gadu-control-card" href="https://gaducontrol.vercel.app/login?origen=turnos&modulo=landing&next=%2Fmi-pagina%3Forigen%3Dturnos" target="_blank" rel="noopener noreferrer">
                                 <span class="gadu-control-pill" data-gadu-pill>Pro</span>
                                 <strong>Crear mi Página Web / Landing</strong>
                                 <span>Tu marca online con tus servicios y tu link de reservas.</span>
                             </a>
-                            <a id="gadu-control-catalogo" class="gadu-control-card" href="https://gaducontrol.vercel.app/login?origen=turnos" target="_blank" rel="noopener noreferrer">
+                            <a id="gadu-control-catalogo" class="gadu-control-card" href="https://gaducontrol.vercel.app/login?origen=turnos&modulo=catalogo&next=%2Fproductos" target="_blank" rel="noopener noreferrer">
                                 <span class="gadu-control-pill" data-gadu-pill>Pro</span>
                                 <strong>Vender Productos / Catálogo</strong>
                                 <span>Publicá productos e insumos y vendé desde tu página.</span>
@@ -15169,7 +15169,14 @@
                     if (nombre) url.searchParams.set('negocio', nombre);
                     if (tel) url.searchParams.set('tel', tel);
                     if (opcionesActuales.modulo) {
-                        url.searchParams.set('modulo', opcionesActuales.modulo);
+                        const modulo = opcionesActuales.modulo === 'catalogo' ? 'catalogo' : 'landing';
+                        url.searchParams.set('modulo', modulo);
+                        // `next` manda sobre `modulo` en Control (destinoDeIngreso):
+                        // así el login aterriza directo en el editor, logueada o no.
+                        url.searchParams.set(
+                            'next',
+                            modulo === 'catalogo' ? '/productos' : '/mi-pagina?origen=turnos'
+                        );
                     }
                 }
                 return url.toString();
