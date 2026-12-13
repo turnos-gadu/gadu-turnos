@@ -4832,20 +4832,32 @@
                 console.error(error);
                 alerta('panel-alerta', 'No se pudo cargar la lista de salones: ' + (error.message || 'error de conexión'));
             }
-            await cargarKpis();
-            await cargarSeries();
+            // Planes primero: `datosPlan()` los usa para nombres y precios.
             await cargarPlanes();
-            await cargarUsuarios();
-            await cargarFlags();
-            await cargarMetricas();
-            await cargarMetricasSaas();
-            await cargarTickets();
-            await cargarTicketsAbiertos();
-            await cargarAlertas();
-            await cargarAnuncios();
-            await cargarPatrocinadores();
-            await refrescarCobros();
-            await cargarAuditoria();
+            // El resto es independiente: se pide en paralelo para no sumar
+            // 13 round trips secuenciales. `allSettled` evita que un fallo
+            // corte toda la carga del panel.
+            const cargas = [
+                cargarKpis(),
+                cargarSeries(),
+                cargarUsuarios(),
+                cargarFlags(),
+                cargarMetricas(),
+                cargarMetricasSaas(),
+                cargarTickets(),
+                cargarTicketsAbiertos(),
+                cargarAlertas(),
+                cargarAnuncios(),
+                cargarPatrocinadores(),
+                refrescarCobros(),
+                cargarAuditoria()
+            ];
+            const resultados = await Promise.allSettled(cargas);
+            resultados.forEach(function (resultado, indice) {
+                if (resultado.status === 'rejected') {
+                    console.error('No se pudo cargar el bloque ' + indice + ':', resultado.reason);
+                }
+            });
             pintarSalones();
             pintarSuscripciones();
             pintarAnuncios();
