@@ -32,6 +32,7 @@ function bloque(desde, hasta) {
 const drawer = bloque('function pintarPlanDrawer(s, d) {', 'function botonAccion(');
 const series = bloque('async function cargarSeries() {', 'async function cargarPlanes() {');
 const calcular = bloque('function calcularSaas() {', 'function salonInactivo(');
+const notis = bloque('function iniciarNotificaciones() {', 'actualizarContadorAnuncio();');
 
 test('admin · acciones de plan/estado/trial eliminadas', () => {
   [
@@ -70,6 +71,17 @@ test('admin · ficha del salón en solo lectura', () => {
   assert.match(drawer, /Límite de empleadas/);
 });
 
+test('admin · ficha muestra plan/límite efectivos con Pro Control o Fundador', () => {
+  assert.match(drawer, /var esControl = s\.pro_control === true;/);
+  assert.match(drawer, /s\.es_fundador === true \|\| planEfectivo === 'founder'/);
+  assert.match(drawer, /var usaProEfectivo = esControl \|\| esFounder/);
+  assert.match(drawer, /var planId = usaProEfectivo \? 'pro' :/);
+  assert.match(drawer, /planDe\(planId\)/);
+  assert.match(drawer, /'Pro · GADU Control'/);
+  assert.match(drawer, /'Pro · Fundador'/);
+  assert.doesNotMatch(drawer, /precioPlan|admin_saas|plan_guardar/);
+});
+
 test('admin · Fundador, suspender/activar y plan efectivo se conservan', () => {
   assert.match(admin, /admin_set_fundador/);
   assert.match(admin, /admin_set_salon_activo/);
@@ -92,4 +104,15 @@ test('admin · calcularSaas ya no calcula MRR', () => {
 test('sw.js · v30 por Fase 2', () => {
   assert.match(sw, /const CACHE = 'gadu-turnos-v30';/);
   assert.doesNotMatch(sw, /gadu-turnos-v29/);
+});
+
+test('admin · notificaciones pausan con la pestaña oculta', () => {
+  assert.match(admin, /iniciado: false/);
+  assert.match(notis, /if \(!btn \|\| notifEstado\.iniciado\) return;/);
+  assert.match(notis, /function programarNotificaciones\(\)/);
+  assert.match(notis, /if \(!document\.hidden\) programarNotificaciones\(\);/);
+  assert.match(notis, /document\.addEventListener\('visibilitychange'/);
+  assert.match(notis, /clearInterval\(notifEstado\.timer\);/);
+  assert.match(notis, /notifEstado\.timer = null;/);
+  assert.match(notis, /cargarNotificaciones\(true\);\s*\n\s*programarNotificaciones\(\);/);
 });

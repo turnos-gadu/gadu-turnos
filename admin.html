@@ -5488,12 +5488,23 @@
             caja.appendChild(filaDetalle('Trial hasta', texto));
             caja.appendChild(filaDetalle('Activo desde', s.suscripcion_desde ? fechaCorta(s.suscripcion_desde) : '—'));
 
-            // I51 · plan, límite de empleadas y consumo
-            var plan = planDe(s.plan_id);
+            // I119 · plan y límite efectivos: Fundador o Pro de Control cuentan
+            // como Pro aunque `salones.plan_id` siga en Gratis. Solo lectura.
+            var planEfectivo = String(s.plan_efectivo || '');
+            var esControl = s.pro_control === true;
+            var esFounder = s.es_fundador === true || planEfectivo === 'founder';
+            var usaProEfectivo = esControl || esFounder ||
+                planEfectivo === 'pro';
+            var planId = usaProEfectivo ? 'pro' : (s.plan_id || 'gratis');
+            var plan = planDe(planId);
             var miembrosStaff = Number(campo(d || {}, ["miembros", "cantidad_miembros"], 0)) || 0;
             var empleadas = Math.max(0, miembrosStaff - 1);
             var limite = plan && plan.limite_empleadas != null ? Number(plan.limite_empleadas) : null;
-            caja.appendChild(filaDetalle('Plan', (plan && plan.nombre) || s.plan_id || '—'));
+            caja.appendChild(filaDetalle('Plan', (plan && plan.nombre) || planId || '—'));
+            if (esControl || esFounder) {
+                caja.appendChild(filaDetalle('Origen',
+                    esFounder ? 'Pro · Fundador' : 'Pro · GADU Control'));
+            }
             caja.appendChild(filaDetalle('Límite de empleadas',
                 limite === null ? 'sin límite' : String(limite) + ' · usando ' + empleadas));
             var barraUso = crear('div', 'uso-plan');
@@ -8025,7 +8036,7 @@ function resumenDetalle(detalle) {
         // I93 · Notificaciones in-app del SuperAdmin (campana + badge + sonido)
         // ══════════════════════════════════════════════════════════════════
         // I93 · Sonido con Web Audio API. Funciona en iOS/Safari; el .ogg no.
-        var notifEstado = { lista: [], noLeidas: 0, timer: null, ultimaNueva: null };
+        var notifEstado = { lista: [], noLeidas: 0, timer: null, ultimaNueva: null, iniciado: false };
         var notifCtx = null;
 
         function asegurarAudioCtx() {
@@ -8217,7 +8228,8 @@ function resumenDetalle(detalle) {
 
         function iniciarNotificaciones() {
             var btn = document.getElementById('notif-btn');
-            if (!btn || notifEstado.timer) return;
+            if (!btn || notifEstado.iniciado) return;
+            notifEstado.iniciado = true;
 
             btn.addEventListener('click', function (evento) {
                 evento.stopPropagation();
@@ -8236,8 +8248,26 @@ function resumenDetalle(detalle) {
                 if (evento.key === 'Escape') alternarPanelNotif(false);
             });
 
+            function programarNotificaciones() {
+                if (notifEstado.timer) return;
+                notifEstado.timer = setInterval(function () { cargarNotificaciones(false); }, 30000);
+            }
+
             cargarNotificaciones(true);
-            notifEstado.timer = setInterval(function () { cargarNotificaciones(false); }, 30000);
+            // I93 · no se consulta con la pestaña oculta: pausa y reanuda al volver.
+            if (!document.hidden) programarNotificaciones();
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    if (notifEstado.timer) {
+                        clearInterval(notifEstado.timer);
+                        notifEstado.timer = null;
+                    }
+                    return;
+                }
+                cargarNotificaciones(true);
+                programarNotificaciones();
+            });
         }
 
         actualizarContadorAnuncio();
