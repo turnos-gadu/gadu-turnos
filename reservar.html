@@ -15,7 +15,15 @@
       var clave = 'default';
       try {
         var params = new URLSearchParams(location.search);
-        clave = params.get('slug') || params.get('salon') || 'default';
+        // Tramo A · también se acepta /reservar/<slug> (Vercel reescribe a este HTML).
+        var ruta = String(location.pathname || '').match(/^\/reservar\/([^/]+)\/?$/);
+        var slugRuta = '';
+        try {
+          slugRuta = ruta ? decodeURIComponent(ruta[1]) : '';
+        } catch (errorRuta) {
+          slugRuta = '';
+        }
+        clave = params.get('slug') || slugRuta || params.get('salon') || 'default';
       } catch (error) { /* noop */ }
       var tema = 'libreta';
       var modo = 'dia';
@@ -29,7 +37,7 @@
       document.documentElement.setAttribute('data-landing-modo', modo);
     })();
   </script>
-  <link rel="stylesheet" href="gadu-temas.css">
+  <link rel="stylesheet" href="/gadu-temas.css">
   <style>
     :root {
       --radius: 16px;
@@ -162,12 +170,12 @@
 <body>
   <div class="envoltura">
     <header class="cabecera">
-      <a class="marca" href="index.html" aria-label="GADU Turnos">
-        <img class="logo-dia" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="148" height="74">
-        <img class="logo-noche" src="logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="148" height="74">
+      <a class="marca" href="/index.html" aria-label="GADU Turnos">
+        <img class="logo-dia" src="/logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="148" height="74">
+        <img class="logo-noche" src="/logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="148" height="74">
         <span class="marca-sub">Reservar turno</span>
       </a>
-      <a class="volver" href="index.html">Ir a GADU Turnos</a>
+      <a class="volver" href="/index.html">Ir a GADU Turnos</a>
     </header>
 
     <main class="card" id="card" aria-live="polite">
@@ -266,13 +274,27 @@
 
       var $ = function (id) { return document.getElementById(id); };
 
-      function claveLanding() {
+      // Tramo A · /reservar/<slug> (Vercel lo reescribe a este HTML).
+      function slugDeRuta() {
+        try {
+          var m = String(location.pathname || '').match(/^\/reservar\/([^/]+)\/?$/);
+          return m ? decodeURIComponent(m[1]) : '';
+        } catch (error) {
+          return '';
+        }
+      }
+
+      function slugReserva() {
         try {
           var params = new URLSearchParams(location.search);
-          return params.get('slug') || params.get('salon') || 'default';
+          return String(params.get('slug') || slugDeRuta() || params.get('salon') || '').trim();
         } catch (error) {
-          return 'default';
+          return String(slugDeRuta() || '').trim();
         }
+      }
+
+      function claveLanding() {
+        return slugReserva() || 'default';
       }
 
       function aplicarTemaLanding(tema, modo) {
@@ -965,7 +987,7 @@
         var logoEl = $('salon-logo');
         logoEl.onerror = function () {
           logoEl.onerror = null;
-          logoEl.src = 'icon-192.png';
+          logoEl.src = '/icon-192.png';
           logoEl.alt = 'GADU Turnos';
         };
         var logo = urlSegura(datos.logo_url);
@@ -973,7 +995,7 @@
           logoEl.src = logo;
           logoEl.alt = nombre;
         } else {
-          logoEl.src = 'icon-192.png';
+          logoEl.src = '/icon-192.png';
           logoEl.alt = 'GADU Turnos';
         }
 
@@ -1009,7 +1031,7 @@
 
       async function cargar() {
         var params = new URLSearchParams(location.search);
-        var slug = (params.get('slug') || '').trim();
+        var slug = slugReserva();
         var salonId = (params.get('salon') || '').trim();
         if (!slug && !salonId) {
           throw new Error('Este link no tiene un salón válido.');
