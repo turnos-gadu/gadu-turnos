@@ -50,8 +50,8 @@ test('reservar.html · assets absolutos para /reservar/<slug>', () => {
 });
 
 test('sw.js · /reservar/<slug> cae al shell de reservas', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v27';/);
-  assert.doesNotMatch(sw, /gadu-turnos-v26/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v28';/);
+  assert.doesNotMatch(sw, /gadu-turnos-v27/);
   assert.ok(sw.includes('/^\\/reservar\\/[^/]+$/'), 'falta el prefijo /reservar/<slug>');
   assert.match(sw, /return 'reservar\.html';/);
 });

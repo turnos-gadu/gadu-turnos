@@ -2,9 +2,9 @@
 // Red primero; cache como respaldo. Precarga el shell para que la app abra
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
-// GADU v27: /reservar/<slug> con fallback offline y sin cachear por slug.
+// GADU v28: bump por enlaces limpios /reservar/<slug> en index.html.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v27';
+const CACHE = 'gadu-turnos-v28';
 const SHELL = [
     './',
     'index.html',

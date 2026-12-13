@@ -95,6 +95,6 @@ test('index.html: tornero con presets y textos claros', () => {
 
 test('sw.js sube la versión de caché', () => {
   const sw = leer('sw.js');
-  assert.match(sw, /const CACHE = 'gadu-turnos-v27';/);
-  assert.match(sw, /gadu-turnos-v27/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v28';/);
+  assert.match(sw, /gadu-turnos-v28/);
 });
