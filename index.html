@@ -8199,10 +8199,7 @@
 
             if (navPerfilPublico) {
                 navPerfilPublico.addEventListener('click', function() {
-                    const url = contexto && contexto.slug
-                        ? 'reservar.html?slug=' + encodeURIComponent(contexto.slug)
-                        : urlReservaSalon();
-                    window.open(url, '_blank', 'noopener,noreferrer');
+                    window.open(urlReservaSalon(), '_blank', 'noopener,noreferrer');
                 });
             }
 
@@ -15222,10 +15219,18 @@
             }
 
             function urlReservaSalon() {
-                const base = window.location.origin + '/reservar.html';
-                if (contexto.slug) return base + '?slug=' + encodeURIComponent(contexto.slug);
-                if (contexto.salonId) return base + '?salon=' + encodeURIComponent(contexto.salonId);
-                return base;
+                const base = window.location.origin + '/reservar';
+                if (contexto.slug) return base + '/' + encodeURIComponent(contexto.slug);
+                if (contexto.salonId) return window.location.origin + '/reservar.html?salon=' + encodeURIComponent(contexto.salonId);
+                return window.location.origin + '/reservar.html';
+            }
+
+            // Enlace limpio por defecto: /reservar/<slug>. El formato viejo con
+            // query sigue funcionando para links ya compartidos.
+            function urlReservaSlug(slug) {
+                const limpio = String(slug || '').trim();
+                if (!limpio) return urlReservaSalon();
+                return window.location.origin + '/reservar/' + encodeURIComponent(limpio);
             }
 
             function pintarLinkReserva() {
@@ -15923,7 +15928,7 @@
                 const slug = normalizarSlug(campo ? campo.value : '');
                 if (preview) {
                     preview.textContent = slug
-                        ? 'Tu link público de reservas: reservar.html?slug=' + slug
+                        ? 'Tu link público de reservas: /reservar/' + slug
                         : 'Todavía no definiste el slug.';
                 }
                 pintarBotonMarketplace(slug);
@@ -15935,7 +15940,7 @@
                 if (!boton) return;
                 const limpio = String(slug || '').trim();
                 if (limpio) {
-                    boton.setAttribute('href', 'reservar.html?slug=' + encodeURIComponent(limpio));
+                    boton.setAttribute('href', urlReservaSlug(limpio));
                     boton.classList.remove('opacity-50', 'pointer-events-none');
                     boton.removeAttribute('aria-disabled');
                     boton.removeAttribute('tabindex');
@@ -15958,7 +15963,7 @@
                 e.preventDefault();
                 const slug = String((window.contexto && window.contexto.slug) || '').trim();
                 window.open(
-                    slug ? 'reservar.html?slug=' + encodeURIComponent(slug) : urlReservaSalon(),
+                    slug ? urlReservaSlug(slug) : urlReservaSalon(),
                     '_blank',
                     'noopener'
                 );
