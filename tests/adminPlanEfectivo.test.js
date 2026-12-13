@@ -6,7 +6,7 @@
  * Refleja el Pro de GADU Control sin tocar el plan local:
  *   · usa la RPC de solo lectura `admin_salones_plan_efectivo` (i119);
  *   · si la RPC no está aplicada, el panel sigue con `salones.plan_id`;
- *   · el badge "Pro Control" no cambia `plan_id` ni suma MRR;
+ *   · el badge "Pro Control" no cambia `plan_id` ni cuenta como Gratis;
  *   · "Gratis" deja de contar salones que tienen Pro por Control.
  *
  * Se ejecuta con `node --test "tests/*.test.js"`. No toca red ni base.
@@ -64,9 +64,9 @@ test('T4 · el badge Pro Control se muestra junto al plan local', () => {
   assert.match(T4, /'Pro Control'/);
 });
 
-test('T4 · el Pro de Control no suma MRR y no cuenta como Gratis', () => {
-  assert.match(admin, /mrr \+= precioPlan\(s\.plan_id\);/);
+test('T4 · el Pro de Control no cuenta como Gratis', () => {
   assert.doesNotMatch(admin, /precioPlan\('control'\)/);
+  assert.doesNotMatch(admin, /mrr \+= precioPlan\(s\.plan_id\);/);
   assert.match(admin, /if \(s\.plan_id === 'gratis' && !s\.pro_control\) gratis\+\+;/);
   assert.match(admin, /if \(s\.pro_control\) proControl\+\+;/);
 });

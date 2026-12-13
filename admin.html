@@ -1622,18 +1622,6 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 10h.01M9 14h.01M9 18h.01M15 10h.01M15 14h.01M15 18h.01"/></svg>
                     Inicio
                 </button>
-                <button type="button" class="nav-item" data-vista="suscripciones">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>
-                    Suscripciones
-                </button>
-                <button type="button" class="nav-item" data-vista="cobros">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z"/><path d="M3 9.5h18M7 14.5h4"/></svg>
-                    Cobros
-                </button>
-                <button type="button" class="nav-item" data-vista="planes">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
-                    Planes
-                </button>
                 <button type="button" class="nav-item" data-vista="usuarios">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     Usuarios
@@ -1758,14 +1746,22 @@
                 <!-- SALONES -->
                 <section id="seccion-salones" class="seccion">
                     <div id="alertas-banner" class="alerta error oculto" role="alert" style="margin:0 0 14px"></div>
-                    <div class="graficos">
-                        <div class="panel grafico">
-                            <div class="grafico-cabecera">
-                                <h2>Evolución del MRR</h2>
-                                <span class="grafico-nota">últimos 12 meses</span>
-                            </div>
-                            <div class="barras" id="grafico-mrr" aria-label="Evolución del MRR"></div>
+                    <!-- I103 · Fundadores (movido desde Suscripciones) -->
+                    <div class="panel" style="padding:16px;margin:0 0 14px">
+                        <div class="filtro-masivo">
+                            <span class="contador" style="margin-right:auto">
+                                ★ Pro Fundador: acceso sin vencimiento, revocable en cualquier momento.
+                                <span id="kpi-fundadores" class="kpi-pie">—</span>
+                            </span>
+                            <button type="button" id="fundador-masivo-aplicar" class="btn btn-sm">
+                                ★ Aplicar a todos los activos
+                            </button>
+                            <button type="button" id="fundador-masivo-quitar" class="btn btn-sm">
+                                Quitar a todos
+                            </button>
                         </div>
+                    </div>
+                    <div class="graficos">
                         <div class="panel grafico">
                             <div class="grafico-cabecera">
                                 <h2>Salones nuevos</h2>
@@ -1791,29 +1787,9 @@
                             <strong class="kpi-valor" id="kpi-clientes">—</strong>
                             <span class="kpi-pie">registradas</span>
                         </div>
-                        <div class="kpi">
-                            <span class="kpi-label">En trial</span>
-                            <strong class="kpi-valor" id="kpi-trial">—</strong>
-                            <span class="kpi-pie">pruebas activas</span>
-                        </div>
                     </div>
 
                     <div class="kpis kpis-fin">
-                        <div class="kpi kpi-destacado">
-                            <span class="kpi-label">MRR</span>
-                            <strong class="kpi-valor" id="met-mrr">—</strong>
-                            <span class="kpi-pie">ingreso mensual recurrente</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">ARR</span>
-                            <strong class="kpi-valor" id="met-arr">—</strong>
-                            <span class="kpi-pie">proyección anual</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">Churn 30 días</span>
-                            <strong class="kpi-valor" id="met-churn">—</strong>
-                            <span class="kpi-pie" id="met-churn-pie">cancelaciones</span>
-                        </div>
                         <div class="kpi">
                             <span class="kpi-label">Online ahora</span>
                             <strong class="kpi-valor" id="met-online">—</strong>
@@ -1827,33 +1803,14 @@
                         <div class="kpi">
                             <span class="kpi-label">Nuevos este mes</span>
                             <strong class="kpi-valor" id="met-nuevos">—</strong>
-                            <span class="kpi-pie" id="met-trials">trials por vencer</span>
-                        </div>
-                    </div>
-
-                    <!-- I66 · inteligencia de negocio -->
-                    <div class="kpis kpis-fin">
-                        <div class="kpi">
-                            <span class="kpi-label">Churn del mes</span>
-                            <strong class="kpi-valor" id="saas-churn">—</strong>
-                            <span class="kpi-pie" id="saas-churn-pie">cancelaciones del mes</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">LTV estimado</span>
-                            <strong class="kpi-valor" id="saas-ltv">—</strong>
-                            <span class="kpi-pie" id="saas-ltv-pie">por salón</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">Salud de salones</span>
-                            <strong class="kpi-valor" id="saas-health">—</strong>
-                            <span class="kpi-pie" id="saas-health-pie">sin datos</span>
+                            <span class="kpi-pie">altas del mes</span>
                         </div>
                     </div>
 
                     <div class="panel panel-top" id="panel-riesgo">
                         <div class="grafico-cabecera">
                             <h2>Salones en riesgo</h2>
-                            <span class="grafico-nota">pagan y no tienen turnos hace 15 días</span>
+                            <span class="grafico-nota">sin turnos hace 15 días</span>
                         </div>
                         <div id="lista-riesgo" class="top-lista"></div>
                     </div>
@@ -1910,73 +1867,6 @@
                             <tbody id="tabla-salones"></tbody>
                         </table>
                         <p id="salones-vacio" class="vacio oculto">No hay salones todavía.</p>
-                    </div>
-                </section>
-
-                <!-- SUSCRIPCIONES -->
-                <section id="seccion-suscripciones" class="seccion oculto">
-                    <div class="kpis">
-                        <div class="kpi kpi-destacado">
-                            <span class="kpi-label">MRR estimado</span>
-                            <strong class="kpi-valor" id="kpi-mrr">—</strong>
-                            <span class="kpi-pie">planes activos, por mes</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">En trial</span>
-                            <strong class="kpi-valor" id="kpi-trial-sus">—</strong>
-                            <span class="kpi-pie">pruebas gratuitas</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">Activos</span>
-                            <strong class="kpi-valor" id="kpi-activos">—</strong>
-                            <span class="kpi-pie">suscripción al día</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">Past due</span>
-                            <strong class="kpi-valor" id="kpi-pastdue">—</strong>
-                            <span class="kpi-pie">pago pendiente</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">Gratis</span>
-                            <strong class="kpi-valor" id="kpi-gratis">—</strong>
-                            <span class="kpi-pie">plan sin costo</span>
-                        </div>
-                        <div class="kpi">
-                            <span class="kpi-label">Fundadores</span>
-                            <strong class="kpi-valor" id="kpi-fundadores">—</strong>
-                            <span class="kpi-pie">Pro sin vencimiento</span>
-                        </div>
-                    </div>
-
-                    <!-- I103 · acciones masivas de Fundador -->
-                    <div class="filtro-masivo">
-                        <span class="contador" style="margin-right:auto">
-                            Pro Fundador: acceso sin vencimiento, revocable en cualquier momento.
-                        </span>
-                        <button type="button" id="fundador-masivo-aplicar" class="btn btn-sm">
-                            ★ Aplicar a todos los activos
-                        </button>
-                        <button type="button" id="fundador-masivo-quitar" class="btn btn-sm">
-                            Quitar a todos
-                        </button>
-                    </div>
-
-                    <p class="nota" id="suscripciones-nota"></p>
-
-                    <div class="panel tabla-panel">
-                        <table class="tabla">
-                            <thead>
-                                <tr>
-                                    <th>Salón</th>
-                                    <th>Plan</th>
-                                    <th>Estado</th>
-                                    <th>Trial hasta</th>
-                                    <th>Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabla-suscripciones"></tbody>
-                        </table>
-                        <p id="suscripciones-vacio" class="vacio oculto">No hay salones todavía.</p>
                     </div>
                 </section>
 
@@ -2322,75 +2212,6 @@
                         <p id="tickets-vacio" class="vacio oculto">No hay tickets en esta bandeja.</p>
                     </div>
                 </section>
-                <!-- COBROS (I63) -->
-                <section id="seccion-cobros" class="seccion oculto">
-                    <div class="cabecera-seccion">
-                        <div>
-                            <h2>Cobros</h2>
-                            <p class="sub">Quién vence, quién está en gracia y quién se pasó a Gratis.</p>
-                        </div>
-                        <div class="cobros-botones">
-                            <button type="button" id="cobros-refrescar" class="btn btn-sm">Actualizar</button>
-                            <button type="button" id="cobros-aplicar" class="btn btn-sm btn-peligro">Aplicar degradaciones</button>
-                        </div>
-                    </div>
-
-                    <div class="cobros-kpis" id="cobros-kpis"></div>
-
-                    <div class="grid-cobros">
-                        <div class="panel">
-                            <div class="cobros-titulo"><h3>Por vencer</h3><span id="cobros-n-porvencer" class="pill pill-info">0</span></div>
-                            <p class="sub">Próximos 7 días.</p>
-                            <div id="lista-porvencer" class="lista-cobros"></div>
-                        </div>
-                        <div class="panel">
-                            <div class="cobros-titulo"><h3>En gracia</h3><span id="cobros-n-gracia" class="pill pill-warn">0</span></div>
-                            <p class="sub">Pago pendiente con margen.</p>
-                            <div id="lista-gracia" class="lista-cobros"></div>
-                        </div>
-                        <div class="panel">
-                            <div class="cobros-titulo"><h3>Vencidos</h3><span id="cobros-n-vencidos" class="pill pill-danger">0</span></div>
-                            <p class="sub">Pendientes de pasar a Gratis.</p>
-                            <div id="lista-vencidos" class="lista-cobros"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- PLANES -->
-                <section id="seccion-planes" class="seccion oculto">
-                    <div class="panel tabla-panel">
-                        <table class="tabla">
-                            <thead>
-                                <tr>
-                                    <th>Plan</th>
-                                    <th>Precio</th>
-                                    <th>Límite empleadas</th>
-                                    <th>Descripción</th>
-                                    <th>Funciones</th>
-                                    <th>Activo</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabla-planes"></tbody>
-                        </table>
-                        <p id="planes-vacio" class="vacio oculto">No hay planes cargados.</p>
-                    </div>
-                    <div class="panel" style="margin-top:14px;padding:18px">
-                        <h2 style="margin:0 0 6px">Nuevo plan</h2>
-                        <div class="toolbar" style="margin-top:12px">
-                            <input type="text" id="plan-id" placeholder="id (ej: anual)" maxlength="20" aria-label="Id del plan">
-                            <input type="text" id="plan-nombre" placeholder="Nombre" maxlength="40" aria-label="Nombre del plan">
-                            <input type="number" id="plan-precio" placeholder="Precio" min="0" step="100" aria-label="Precio">
-                            <input type="number" id="plan-limite" placeholder="Límite empleadas" min="1" aria-label="Límite de empleadas">
-                            <button type="button" id="plan-crear" class="btn btn-primario">Agregar</button>
-                        </div>
-                        <div class="toolbar" style="margin-top:8px;gap:6px;flex-wrap:wrap" aria-label="Funciones incluidas en el plan">
-                            <label class="carac-check"><input type="checkbox" id="plan-carac-reservas_link"> Reservas</label>
-                            <label class="carac-check"><input type="checkbox" id="plan-carac-reportes_avanzados"> Reportes</label>
-                            <label class="carac-check"><input type="checkbox" id="plan-carac-sin_publicidad"> Sin publicidad</label>
-                        </div>
-                    </div>
-                </section>
 
                 <!-- USUARIOS -->
                 <section id="seccion-usuarios" class="seccion oculto">
@@ -2631,10 +2452,7 @@
         };
         const TITULOS = {
             salones: { t: 'Inicio', s: 'Estado general de la plataforma.' },
-            suscripciones: { t: 'Suscripciones', s: 'Planes, pruebas y MRR estimado.' },
-            cobros: { t: 'Cobros', s: 'Vencimientos, gracias y pagos de las suscripciones.' },
             'reserva-federal': { t: 'Reserva Federal', s: 'Saldos globales y ajustes manuales de puntos.' },
-            planes: { t: 'Planes', s: 'Precios y límites de cada plan.' },
             usuarios: { t: 'Usuarios', s: 'Todas las cuentas registradas.' },
             anuncios: { t: 'Anuncios', s: 'El megáfono global de la plataforma.' },
             patrocinadores: { t: 'Patrocinadores', s: 'Marcas que financian el plan Gratis.' },
@@ -2844,7 +2662,7 @@
             return encontrado || PLANES[normalizado] || PLANES.gratis;
         }
         function nombrePlan(planId) { return datosPlan(planId).nombre || planId; }
-        function precioPlan(planId) { return Number(datosPlan(planId).precio) || 0; }
+
         function planPill(planId) {
             var normalizado = planId === 'premium' ? 'pro' : planId;
             var clase = normalizado === 'pro' ? 'pill-info' : 'pill-neutral';
@@ -3508,7 +3326,6 @@
                 var res = await supabase.rpc('admin_series_mensuales');
                 if (res.error) throw res.error;
                 var serie = res.data || [];
-                pintarSerie('grafico-mrr', serie, 'mrr', true);
                 pintarSerie('grafico-salones', serie, 'salones_nuevos', false);
             } catch (error) {
                 console.warn('series:', error);
@@ -3520,168 +3337,21 @@
                 var res = await supabase.rpc('admin_planes');
                 if (res.error) throw res.error;
                 planesCache = (res.data || []).filter(function (p) { return p.id !== 'premium'; });
-                pintarPlanes();
                 calcularSaas();
             } catch (error) {
                 console.warn('planes:', error);
                 planesCache = Object.keys(PLANES).map(function (k) {
                     return { id: k, nombre: PLANES[k].nombre, precio: PLANES[k].precio, limite_empleadas: null, descripcion: '', activo: true, caracteristicas: {} };
                 });
-                pintarPlanes();
                 calcularSaas();
             }
         }
 
-        function pintarPlanes() {
-            var tbody = $('tabla-planes');
-            if (!tbody) return;
-            tbody.textContent = '';
-            var vacio = $('planes-vacio');
-            if (!planesCache.length) { if (vacio) vacio.classList.remove('oculto'); return; }
-            if (vacio) vacio.classList.add('oculto');
-            planesCache.forEach(function (p) {
-                var fila = document.createElement('tr');
 
-                var tdPlan = document.createElement('td');
-                tdPlan.setAttribute('data-label', 'Plan');
-                tdPlan.appendChild(crear('div', 'salon-id', p.id));
-                var nombre = document.createElement('input');
-                nombre.type = 'text'; nombre.maxLength = 40;
-                nombre.className = 'btn'; nombre.style.width = '100%'; nombre.style.minWidth = '110px';
-                nombre.value = String(p.nombre || '');
-                nombre.setAttribute('aria-label', 'Nombre del plan ' + p.id);
-                tdPlan.appendChild(nombre);
-                fila.appendChild(tdPlan);
 
-                var tdPrecio = document.createElement('td');
-                tdPrecio.setAttribute('data-label', 'Precio');
-                var precio = document.createElement('input');
-                precio.type = 'number'; precio.min = '0'; precio.step = '100';
-                precio.className = 'btn'; precio.style.width = '110px';
-                precio.value = String(Number(p.precio) || 0);
-                tdPrecio.appendChild(precio);
-                fila.appendChild(tdPrecio);
 
-                var tdLimite = document.createElement('td');
-                tdLimite.setAttribute('data-label', 'Límite empleadas');
-                var limite = document.createElement('input');
-                limite.type = 'number'; limite.min = '1';
-                limite.className = 'btn'; limite.style.width = '90px';
-                limite.placeholder = 'sin límite';
-                if (p.limite_empleadas != null) limite.value = String(p.limite_empleadas);
-                tdLimite.appendChild(limite);
-                fila.appendChild(tdLimite);
 
-                var tdDesc = document.createElement('td');
-                tdDesc.setAttribute('data-label', 'Descripción');
-                var desc = document.createElement('input');
-                desc.type = 'text'; desc.maxLength = 120;
-                desc.className = 'btn'; desc.style.width = '100%'; desc.style.minWidth = '140px';
-                desc.value = String(p.descripcion || '');
-                tdDesc.appendChild(desc);
-                fila.appendChild(tdDesc);
 
-                var tdCarac = document.createElement('td');
-                tdCarac.setAttribute('data-label', 'Funciones');
-                var carac = p.caracteristicas || {};
-                [['reservas_link', 'Reservas'],
-                 ['reportes_avanzados', 'Reportes'], ['sin_publicidad', 'Sin publicidad']].forEach(function (par) {
-                    var etiqueta = document.createElement('label');
-                    etiqueta.className = 'carac-check';
-                    var cb = document.createElement('input');
-                    cb.type = 'checkbox';
-                    cb.checked = carac[par[0]] === true;
-                    cb.setAttribute('data-carac', par[0]);
-                    etiqueta.appendChild(cb);
-                    etiqueta.appendChild(document.createTextNode(' ' + par[1]));
-                    tdCarac.appendChild(etiqueta);
-                });
-                fila.appendChild(tdCarac);
-
-                var tdActivo = document.createElement('td');
-                tdActivo.setAttribute('data-label', 'Activo');
-                var activo = document.createElement('input');
-                activo.type = 'checkbox';
-                activo.checked = p.activo !== false;
-                activo.setAttribute('aria-label', 'Plan ' + p.id + ' activo');
-                tdActivo.appendChild(activo);
-                fila.appendChild(tdActivo);
-
-                var tdAccion = document.createElement('td');
-                tdAccion.className = 'celda-accion';
-                var guardar = crear('button', 'btn btn-sm btn-primario', 'Guardar');
-                guardar.type = 'button';
-                guardar.addEventListener('click', function () {
-                    var caracteristicas = {};
-                    fila.querySelectorAll('input[data-carac]').forEach(function (cb) {
-                        caracteristicas[cb.getAttribute('data-carac')] = cb.checked;
-                    });
-                    guardarPlan(p.id, nombre.value, precio.value, limite.value, desc.value, activo.checked, caracteristicas, guardar);
-                });
-                tdAccion.appendChild(guardar);
-                fila.appendChild(tdAccion);
-                tbody.appendChild(fila);
-            });
-        }
-
-        async function guardarPlan(id, nombre, precio, limite, descripcion, activo, caracteristicas, boton) {
-            ocupado(boton, '…');
-            try {
-                var res = await supabase.rpc('admin_plan_guardar', {
-                    p_id: id, p_nombre: nombre,
-                    p_precio: Number(precio) || 0,
-                    p_limite: limite === '' ? null : Number(limite),
-                    p_descripcion: descripcion || null,
-                    p_activo: activo !== false,
-                    p_caracteristicas: caracteristicas || {}
-                });
-                if (res.error) throw res.error;
-                toast('Plan actualizado.', 'ok');
-                await cargarPlanes();
-                await cargarSeries();
-                calcularSaas();
-                pintarSalones();
-                pintarSuscripciones();
-            } catch (error) {
-                console.error(error);
-                toast('No se pudo guardar el plan: ' + (error.message || 'error'), 'error');
-            } finally { delete boton.dataset.texto; boton.disabled = false; }
-        }
-
-        async function crearPlanNuevo() {
-            var id = String($('plan-id').value || '').trim().toLowerCase();
-            var nombre = String($('plan-nombre').value || '').trim();
-            if (!id || !nombre) { toast('Completá id y nombre del plan.', 'error'); return; }
-            var boton = $('plan-crear');
-            ocupado(boton, '…');
-            try {
-                var res = await supabase.rpc('admin_plan_guardar', {
-                    p_id: id, p_nombre: nombre,
-                    p_precio: Number($('plan-precio').value) || 0,
-                    p_limite: $('plan-limite').value === '' ? null : Number($('plan-limite').value),
-                    p_descripcion: null, p_activo: true,
-                    p_caracteristicas: {
-                        reservas_link: !!($('plan-carac-reservas_link') || {}).checked,
-                        reportes_avanzados: !!($('plan-carac-reportes_avanzados') || {}).checked,
-                        sin_publicidad: !!($('plan-carac-sin_publicidad') || {}).checked
-                    }
-                });
-                if (res.error) throw res.error;
-                $('plan-id').value = ''; $('plan-nombre').value = ''; $('plan-precio').value = ''; $('plan-limite').value = '';
-                ['plan-carac-reservas_link', 'plan-carac-reportes_avanzados', 'plan-carac-sin_publicidad'].forEach(function (idCarac) {
-                    var cb = $(idCarac); if (cb) cb.checked = false;
-                });
-                toast('Plan creado.', 'ok');
-                await cargarPlanes();
-                await cargarSeries();
-                calcularSaas();
-                pintarSalones();
-                pintarSuscripciones();
-            } catch (error) {
-                console.error(error);
-                toast('No se pudo crear: ' + (error.message || 'error'), 'error');
-            } finally { delete boton.dataset.texto; boton.disabled = false; }
-        }
 
         async function cargarUsuarios() {
             try {
@@ -3993,17 +3663,12 @@
                 var res = await supabase.rpc("admin_metricas");
                 if (res.error) throw res.error;
                 var f = (res.data && res.data[0]) || {};
-                $("met-mrr").textContent = dinero(Number(f.mrr) || 0);
-                $("met-arr").textContent = dinero(Number(f.arr) || 0);
-                $("met-churn").textContent = (Number(f.churn_30d) || 0).toFixed(1) + "%";
-                $("met-churn-pie").textContent = (Number(f.cancelados_30d) || 0) + " cancelados de " + (Number(f.salones_total) || 0);
-                $("met-online").textContent = String(Number(f.usuarios_online) || 0);
-                $("met-semana").textContent = String(Number(f.salones_activos_semana) || 0);
-                $("met-nuevos").textContent = String(Number(f.salones_nuevos_mes) || 0);
-                $("met-trials").textContent = (Number(f.trials_por_vencer) || 0) + " trials por vencer";
+                if ($("met-online")) $("met-online").textContent = String(Number(f.usuarios_online) || 0);
+                if ($("met-semana")) $("met-semana").textContent = String(Number(f.salones_activos_semana) || 0);
+                if ($("met-nuevos")) $("met-nuevos").textContent = String(Number(f.salones_nuevos_mes) || 0);
             } catch (error) {
                 console.warn("metricas:", error);
-                ["met-mrr","met-arr","met-churn","met-online","met-semana","met-nuevos"].forEach(function (id) {
+                ["met-online","met-semana","met-nuevos"].forEach(function (id) {
                     if ($(id)) $(id).textContent = "—";
                 });
             }
@@ -4242,62 +3907,14 @@
             return crear('span', 'salud-punto salud-' + clase);
         }
 
-        async function cargarMetricasSaas() {
-            try {
-                var res = await supabase.rpc('admin_metricas_saas');
-                if (res.error) throw res.error;
-                var f = (res.data && res.data[0]) || {};
 
-                if ($('saas-churn')) $('saas-churn').textContent = (Number(f.churn_mes) || 0).toFixed(1) + '%';
-                if ($('saas-churn-pie')) {
-                    $('saas-churn-pie').textContent =
-                        (Number(f.cancelados_mes) || 0) + ' cancelados de ' + (Number(f.salones_total) || 0) + ' salones';
-                }
-                if ($('saas-ltv')) $('saas-ltv').textContent = dinero(Number(f.ltv) || 0);
-                if ($('saas-ltv-pie')) {
-                    $('saas-ltv-pie').textContent = 'ARPU ' + dinero(Number(f.arpu) || 0) +
-                        ' · ' + (Number(f.salones_pagos) || 0) + ' salones pagos';
-                }
-
-                var rojo = Number(f.health_rojo) || 0;
-                var amarillo = Number(f.health_amarillo) || 0;
-                var verde = Number(f.health_verde) || 0;
-                var total = rojo + amarillo + verde;
-
-                var valor = $('saas-health');
-                if (valor) {
-                    valor.textContent = '';
-                    valor.appendChild(puntoSalud('rojo'));
-                    valor.appendChild(document.createTextNode(' ' + rojo));
-                }
-                var pie = $('saas-health-pie');
-                if (pie) {
-                    pie.textContent = '';
-                    var partes = [['verde', verde], ['amarillo', amarillo]];
-                    partes.forEach(function (par) {
-                        pie.appendChild(puntoSalud(par[0]));
-                        pie.appendChild(document.createTextNode(' ' + par[1] + '  '));
-                    });
-                    pie.appendChild(document.createTextNode('de ' + total + ' activos'));
-                }
-
-                pintarRiesgo(Array.isArray(f.en_riesgo) ? f.en_riesgo : []);
-                pintarAdopcion(f.adopcion || {});
-            } catch (error) {
-                console.warn('metricas saas:', error);
-                ['saas-churn', 'saas-ltv', 'saas-health'].forEach(function (id) {
-                    if ($(id)) $(id).textContent = '—';
-                });
-                if ($('saas-churn-pie')) $('saas-churn-pie').textContent = 'no disponible';
-            }
-        }
 
         function pintarRiesgo(lista) {
             var cont = $('lista-riesgo');
             if (!cont) return;
             cont.textContent = '';
             if (!lista.length) {
-                cont.appendChild(crear('p', 'vacio', 'Ningún salón pago lleva 15 días sin turnos.'));
+                cont.appendChild(crear('p', 'vacio', 'Ningún salón lleva 15 días sin turnos.'));
                 return;
             }
             lista.forEach(function (s) {
@@ -4835,7 +4452,7 @@
             // Planes primero: `datosPlan()` los usa para nombres y precios.
             await cargarPlanes();
             // El resto es independiente: se pide en paralelo para no sumar
-            // 13 round trips secuenciales. `allSettled` evita que un fallo
+            // round trips secuenciales. `allSettled` evita que un fallo
             // corte toda la carga del panel.
             const cargas = [
                 cargarKpis(),
@@ -4843,13 +4460,11 @@
                 cargarUsuarios(),
                 cargarFlags(),
                 cargarMetricas(),
-                cargarMetricasSaas(),
                 cargarTickets(),
                 cargarTicketsAbiertos(),
                 cargarAlertas(),
                 cargarAnuncios(),
                 cargarPatrocinadores(),
-                refrescarCobros(),
                 cargarAuditoria()
             ];
             const resultados = await Promise.allSettled(cargas);
@@ -4859,7 +4474,6 @@
                 }
             });
             pintarSalones();
-            pintarSuscripciones();
             pintarAnuncios();
             pintarPatrocinadores();
             pintarAuditoria();
@@ -4972,38 +4586,20 @@
         }
 
         function calcularSaas() {
-            var mrr = 0;
-            var trial = 0;
-            var activos = 0;
-            var pastdue = 0;
+            // Solo contadores operativos: Fundador y Pro Control.
             var gratis = 0;
             var fundadores = 0;
             var proControl = 0;
             salones.forEach(function (s) {
-                // I103 · un Fundador usa Pro pero NO paga: no suma MRR.
                 if (s.es_fundador) fundadores++;
-                // I119 · Pro de Control: lo cobra GADU Control, Turnos no suma MRR.
                 if (s.pro_control) proControl++;
-                if (s.estado === 'trial') trial++;
-                else if (s.estado === 'past_due') pastdue++;
-                else if (s.estado === 'active') {
-                    activos++;
-                    if (!s.es_fundador) mrr += precioPlan(s.plan_id);
-                }
                 if (s.plan_id === 'gratis' && !s.pro_control) gratis++;
             });
-            $('kpi-mrr').textContent = dinero(mrr);
-            $('kpi-trial').textContent = String(trial);
-            $('kpi-trial-sus').textContent = String(trial);
-            $('kpi-activos').textContent = String(activos);
-            $('kpi-pastdue').textContent = String(pastdue);
-            $('kpi-gratis').textContent = String(gratis);
-            var kpiGratis = $('kpi-gratis');
-            if (kpiGratis && proControl > 0) {
-                kpiGratis.title = proControl + ' salón(es) con Pro de GADU Control (no cuentan como Gratis)';
-            }
-            var kpiFund = $('kpi-fundadores');
-            if (kpiFund) kpiFund.textContent = String(fundadores);
+            var setKpi = function (id, valor) {
+                var el = $(id);
+                if (el) el.textContent = valor;
+            };
+            setKpi('kpi-fundadores', String(fundadores));
         }
 
         // â”€â”€ salones â”€â”€
@@ -5051,8 +4647,8 @@
             });
         }
 
-        // I49 · churn: sin turnos en 15 días (o nunca)
-        const DIAS_CHURN = 15;
+        // I49 · inactividad: sin turnos en 15 días (o nunca)
+        const DIAS_INACTIVIDAD = 15;
         function diasSinTurno(s) {
             if (!s.ultimoTurno) return null;
             var partes = String(s.ultimoTurno).slice(0, 10).split('-');
@@ -5064,7 +4660,7 @@
         function salonInactivo(s) {
             var dias = diasSinTurno(s);
             if (dias === null) return true;
-            return dias > DIAS_CHURN;
+            return dias > DIAS_INACTIVIDAD;
         }
         function mailtoReenganche(s) {
             var destino = String(s.dueno || '').trim();
@@ -5146,6 +4742,21 @@
                     correo.setAttribute('aria-label', 'Escribir a ' + s.dueno);
                     correo.addEventListener('click', function (evento) { evento.stopPropagation(); });
                     cajaAcciones.appendChild(correo);
+                }
+
+                if (fundadorDisponible) {
+                    var btnFund = crear('button',
+                        'btn btn-sm' + (esFundador(s) ? '' : ' btn-ok'),
+                        esFundador(s) ? 'Quitar ★' : '★ Fundador');
+                    btnFund.type = 'button';
+                    btnFund.title = esFundador(s)
+                        ? 'Revocar el Pro Fundador (vuelve a Gratis)'
+                        : 'Otorgar Pro sin vencimiento (Fundador)';
+                    btnFund.addEventListener('click', function (evento) {
+                        evento.stopPropagation();
+                        alternarFundador(s, btnFund);
+                    });
+                    cajaAcciones.appendChild(btnFund);
                 }
 
                 var boton = crear('button', 'btn btn-sm ' + (s.activo ? 'btn-peligro' : 'btn-ok'), s.activo ? 'Suspender' : 'Activar');
@@ -5421,66 +5032,9 @@
         }
 
         // â”€â”€ suscripciones â”€â”€
-        function planBotones(s, alCambiar) {
-            var caja = crear('div', 'plan-botones');
-            var ids = planesCache.filter(function (p) { return p.activo !== false; }).map(function (p) { return p.id; });
-            if (!ids.length) ids = ['gratis', 'pro'];
-            ids.forEach(function (planId) {
-                var boton = crear('button', s.plan_id === planId ? 'activo' : '', nombrePlan(planId));
-                boton.type = 'button';
-                boton.setAttribute('aria-pressed', s.plan_id === planId ? 'true' : 'false');
-                boton.addEventListener('click', function () { alCambiar(planId, boton); });
-                caja.appendChild(boton);
-            });
-            return caja;
-        }
 
-        async function cambiarPlan(s, planId) {
-            if (s.plan_id === planId && s.estado === 'active') return;
 
-            // I50: aviso de gracia al bajar de plan (no borra miembros)
-            var planDestino = datosPlan(planId);
-            var limite = planDestino ? planDestino.limite_empleadas : null;
-            var usados = Number(s.miembros) || 0;
-            if (limite != null && usados > limite) {
-                var seguir = await confirmar(
-                    'Bajar a ' + nombrePlan(planId),
-                    'Este salón tiene ' + usados + ' miembros (dueña incluida) y el plan ' +
-                    nombrePlan(planId) + ' permite ' + limite + '. Se permite la gracia, pero no va a poder invitar a nadie nuevo hasta estar por debajo del límite.',
-                    'Bajar igual',
-                    true
-                );
-                if (!seguir) return;
-            }
 
-            var ahora = new Date().toISOString();
-            try {
-                var res = await supabase
-                    .from('salones')
-                    .update({ plan_id: planId, estado_suscripcion: 'active', suscripcion_desde: ahora })
-                    .eq('id', s.id)
-                    .select('id');
-                if (res.error) throw res.error;
-                if (!res.data || !res.data.length) throw new Error('La base no actualizó el plan (permisos RLS).');
-                var enLista = salonPorId(s.id);
-                if (enLista) { enLista.plan_id = planId; enLista.estado = 'active'; enLista.suscripcion_desde = ahora; }
-                s.plan_id = planId;
-                s.estado = 'active';
-                s.suscripcion_desde = ahora;
-                pintarSalones();
-                pintarSuscripciones();
-                calcularSaas();
-                if (detalleActual && detalleActual.id === s.id) {
-                    detalleActual.plan_id = planId;
-                    detalleActual.estado = 'active';
-                    pintarDetalle(detalleActual);
-                }
-                toast('Plan cambiado a ' + nombrePlan(planId) + '.', 'ok');
-            } catch (error) {
-                console.error(error);
-                toast('No se pudo cambiar el plan: ' + (error.message || 'error de conexión'), 'error');
-            }
-        }
 
         // ── I103 · PLAN PRO "FUNDADOR" ─────────────────────────────────────
         // Pro sin vencimiento, revocable y auditado. Una sola RPC escribe
@@ -5559,7 +5113,6 @@
                 detalleActual.estado = s.estado;
             }
             pintarSalones();
-            pintarSuscripciones();
             calcularSaas();
             if (detalleActual) pintarDetalle(detalleActual);
         }
@@ -5646,7 +5199,6 @@
                 var total = Number(res.data) || 0;
                 await cargarSalones();
                 pintarSalones();
-                pintarSuscripciones();
                 calcularSaas();
                 if (detalleActual) pintarDetalle(detalleActual);
                 toast(total
@@ -5708,7 +5260,6 @@
                 }
                 await cargarSalones();
                 pintarSalones();
-                pintarSuscripciones();
                 calcularSaas();
                 if (detalleActual) pintarDetalle(detalleActual);
                 toast('★ ' + hechos + (hechos === 1 ? ' salón actualizado' : ' salones actualizados') +
@@ -5722,157 +5273,11 @@
             }
         }
 
-        async function cambiarEstadoSuscripcion(s, estado, select) {
-            if (s.estado === estado) return;
-            try {
-                var res = await supabase
-                    .from('salones')
-                    .update({ estado_suscripcion: estado })
-                    .eq('id', s.id)
-                    .select('id');
-                if (res.error) throw res.error;
-                if (!res.data || !res.data.length) throw new Error('La base no actualizó el estado (permisos RLS).');
-                var enLista = salonPorId(s.id);
-                if (enLista) enLista.estado = estado;
-                s.estado = estado;
-                pintarSalones();
-                pintarSuscripciones();
-                calcularSaas();
-                if (detalleActual && detalleActual.id === s.id) {
-                    detalleActual.estado = estado;
-                    pintarDetalle(detalleActual);
-                }
-                toast('Suscripción marcada como ' + (ESTADOS[estado] || ESTADOS.trial).nombre + '.', 'ok');
-            } catch (error) {
-                console.error(error);
-                toast('No se pudo cambiar el estado: ' + (error.message || 'error de conexión'), 'error');
-                if (select) select.value = s.estado;
-            }
-        }
 
-        async function extenderTrial(s, dias, boton) {
-            var base = s.trial_hasta && new Date(s.trial_hasta).getTime() > Date.now()
-                ? new Date(s.trial_hasta)
-                : new Date();
-            base.setDate(base.getDate() + dias);
-            var iso = base.toISOString();
-            ocupado(boton, '…');
-            try {
-                var res = await supabase
-                    .from('salones')
-                    .update({ estado_suscripcion: 'trial', trial_hasta: iso })
-                    .eq('id', s.id)
-                    .select('id');
-                if (res.error) throw res.error;
-                if (!res.data || !res.data.length) throw new Error('La base no actualizó el trial (permisos RLS).');
-                var enLista = salonPorId(s.id);
-                if (enLista) { enLista.estado = 'trial'; enLista.trial_hasta = iso; }
-                s.estado = 'trial';
-                s.trial_hasta = iso;
-                pintarSalones();
-                pintarSuscripciones();
-                calcularSaas();
-                if (detalleActual && detalleActual.id === s.id) {
-                    detalleActual.estado = 'trial';
-                    detalleActual.trial_hasta = iso;
-                    pintarDetalle(detalleActual);
-                }
-                toast('Trial extendido ' + dias + ' días (hasta ' + fechaCorta(iso) + ').', 'ok');
-            } catch (error) {
-                console.error(error);
-                toast('No se pudo extender el trial: ' + (error.message || 'error de conexión'), 'error');
-            } finally {
-                ocupado(boton, '');
-            }
-        }
 
-        function pintarSuscripciones() {
-            var tbody = $('tabla-suscripciones');
-            tbody.textContent = '';
-            var vacio = $('suscripciones-vacio');
-            var nota = $('suscripciones-nota');
-            nota.textContent = planesDisponibles ? '' : 'No se pudo leer la tabla salones. Revisá las políticas RLS.';
 
-            if (!salones.length) {
-                vacio.classList.remove('oculto');
-                return;
-            }
-            vacio.classList.add('oculto');
 
-            salones.forEach(function (s) {
-                var fila = document.createElement('tr');
 
-                var tdNombre = document.createElement('td');
-                tdNombre.setAttribute('data-label', 'Salón');
-                tdNombre.appendChild(crear('div', 'salon-nombre', s.nombre));
-                if (s.dueno && s.dueno !== '—') tdNombre.appendChild(crear('div', 'salon-id', s.dueno));
-                fila.appendChild(tdNombre);
-
-                var tdPlan = document.createElement('td');
-                tdPlan.setAttribute('data-label', 'Plan');
-                tdPlan.appendChild(planBotones(s, function (planId) { cambiarPlan(s, planId); }));
-                if (esFundador(s)) {
-                    var cajaChip = crear('div', 'acciones-fila');
-                    cajaChip.appendChild(chipFundador(s));
-                    tdPlan.appendChild(cajaChip);
-                }
-                fila.appendChild(tdPlan);
-
-                var tdEstado = document.createElement('td');
-                tdEstado.setAttribute('data-label', 'Estado');
-                var select = document.createElement('select');
-                select.className = 'select-inline';
-                ['trial', 'active', 'past_due'].forEach(function (clave) {
-                    var opcion = document.createElement('option');
-                    opcion.value = clave;
-                    opcion.textContent = ESTADOS[clave].nombre;
-                    select.appendChild(opcion);
-                });
-                select.value = s.estado;
-                select.addEventListener('change', function () { cambiarEstadoSuscripcion(s, select.value, select); });
-                tdEstado.appendChild(select);
-                fila.appendChild(tdEstado);
-
-                var tdTrial = document.createElement('td');
-                tdTrial.setAttribute('data-label', 'Trial hasta');
-                var dias = diasTrial(s.trial_hasta);
-                var texto = s.trial_hasta ? fechaCorta(s.trial_hasta) : '—';
-                if (dias !== null) texto += dias >= 0 ? ' (' + dias + ' d)' : ' (vencido)';
-                tdTrial.textContent = texto;
-                tdTrial.className = 'num';
-                fila.appendChild(tdTrial);
-
-                var tdAcciones = document.createElement('td');
-                tdAcciones.className = 'celda-accion';
-                tdAcciones.setAttribute('data-label', '');
-                var caja = crear('div', 'acciones-fila');
-                [14, 7].forEach(function (diasExtra) {
-                    var boton = crear('button', 'btn btn-sm', '+' + diasExtra + ' d');
-                    boton.type = 'button';
-                    boton.title = 'Extender el trial ' + diasExtra + ' días';
-                    boton.addEventListener('click', function () { extenderTrial(s, diasExtra, boton); });
-                    caja.appendChild(boton);
-                });
-
-                // I103 · Fundador (solo si el SQL está aplicado)
-                if (fundadorDisponible) {
-                    var btnFund = crear('button',
-                        'btn btn-sm' + (esFundador(s) ? '' : ' btn-ok'),
-                        esFundador(s) ? 'Quitar ★' : '★ Fundador');
-                    btnFund.type = 'button';
-                    btnFund.title = esFundador(s)
-                        ? 'Revocar el Pro Fundador (vuelve a Gratis)'
-                        : 'Otorgar Pro sin vencimiento (Fundador)';
-                    btnFund.addEventListener('click', function () { alternarFundador(s, btnFund); });
-                    caja.appendChild(btnFund);
-                }
-
-                tdAcciones.appendChild(caja);
-                fila.appendChild(tdAcciones);
-
-                tbody.appendChild(fila);
-            });
-        }
 
         // â”€â”€ drawer â”€â”€
         function buscarDetalle() {
@@ -6074,13 +5479,7 @@
         function pintarPlanDrawer(s, d) {
             var caja = $('drawer-plan');
             caja.textContent = '';
-            caja.appendChild(crear('h3', '', 'Suscripción'));
-
-            var cajaBotones = crear('div', '', '');
-            cajaBotones.style.marginBottom = '10px';
-            var botones = planBotones(s, function (planId) { cambiarPlan(s, planId); });
-            cajaBotones.appendChild(botones);
-            caja.appendChild(cajaBotones);
+            caja.appendChild(crear('h3', '', 'Plan (solo lectura)'));
 
             caja.appendChild(filaDetalle('Estado', (ESTADOS[s.estado] || ESTADOS.trial).nombre));
             var dias = diasTrial(s.trial_hasta);
@@ -6704,238 +6103,7 @@
             }
         }
 
-        // â”€â”€ cobros (I63) â”€â”€
-        // Fuente: admin_saas_por_vencer(7) y admin_saas_vencimientos(false).
-        // Acciones: admin_set_suscripcion() para el pago y update de salones
-        // para el trial. Ambas quedan en auditoria_admin por triggers.
-        var cobrosCache = { porvencer: [], gracia: [], vencidos: [] };
-
-        function sumarDias(fecha, dias) {
-            var base = fecha ? new Date(fecha) : new Date();
-            if (isNaN(base.getTime())) base = new Date();
-            base.setDate(base.getDate() + dias);
-            return base;
-        }
-
-        function isoFecha(d) {
-            var m = d.getMonth() + 1;
-            var dia = d.getDate();
-            return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dia < 10 ? '0' : '') + dia;
-        }
-
-        async function cargarCobros() {
-            var por = await supabase.rpc('admin_saas_por_vencer', { p_dias: 7 });
-            if (por.error) throw por.error;
-            var ven = await supabase.rpc('admin_saas_vencimientos', { p_aplicar: false });
-            if (ven.error) throw ven.error;
-
-            var filas = por.data || [];
-            cobrosCache.porvencer = filas.filter(function (f) { return f.estado === 'trial' || f.estado === 'active'; });
-            cobrosCache.gracia = filas.filter(function (f) { return f.estado === 'gracia'; });
-            cobrosCache.vencidos = (ven.data || []).filter(function (f) { return f.estado === 'vencido' || f.estado === 'trial_vencido'; });
-        }
-
-        function pintarKpiCobros(etiqueta, valor, clase) {
-            var caja = crear('div', 'kpi ' + (clase || ''));
-            caja.appendChild(crear('div', 'kpi-label', etiqueta));
-            caja.appendChild(crear('div', 'kpi-valor', String(valor)));
-            return caja;
-        }
-
-        function tarjetaCobro(fila, acciones) {
-            var item = crear('div', 'cobro-item');
-            item.appendChild(crear('div', 'cobro-nombre', fila.nombre || 'Salón'));
-
-            var meta = crear('div', 'cobro-meta');
-            meta.appendChild(pill(nombrePlan(fila.plan_efectivo || fila.plan_guardado || 'gratis'),
-                (fila.plan_efectivo === 'pro' ? 'pill-info' : 'pill-neutral')));
-            if (fila.dias_restantes !== null && fila.dias_restantes !== undefined) {
-                meta.appendChild(crear('span', '', fila.dias_restantes <= 0 ? 'vence hoy' : 'en ' + fila.dias_restantes + (fila.dias_restantes === 1 ? ' día' : ' días')));
-            }
-            if (fila.vence_en) meta.appendChild(crear('span', '', 'vence ' + fechaCorta(fila.vence_en)));
-            else if (fila.trial_hasta) meta.appendChild(crear('span', '', 'trial ' + fechaCorta(fila.trial_hasta)));
-            item.appendChild(meta);
-
-            if (acciones && acciones.length) {
-                var caja = crear('div', 'cobro-acciones');
-                acciones.forEach(function (a) { caja.appendChild(a); });
-                item.appendChild(caja);
-            }
-            return item;
-        }
-
-        function botonCobro(texto, clase, accion) {
-            var b = crear('button', 'btn btn-sm ' + (clase || ''), texto);
-            b.type = 'button';
-            b.addEventListener('click', accion);
-            return b;
-        }
-
-        function pintarCobros() {
-            var kpis = $('cobros-kpis');
-            if (kpis) {
-                kpis.textContent = '';
-                kpis.appendChild(pintarKpiCobros('Por vencer', cobrosCache.porvencer.length, 'kpi-destacado'));
-                kpis.appendChild(pintarKpiCobros('En gracia', cobrosCache.gracia.length));
-                kpis.appendChild(pintarKpiCobros('Vencidos', cobrosCache.vencidos.length));
-                kpis.appendChild(pintarKpiCobros('Degradables', cobrosCache.vencidos.length));
-            }
-
-            var contadores = {
-                porvencer: $('cobros-n-porvencer'),
-                gracia: $('cobros-n-gracia'),
-                vencidos: $('cobros-n-vencidos')
-            };
-            if (contadores.porvencer) contadores.porvencer.textContent = String(cobrosCache.porvencer.length);
-            if (contadores.gracia) contadores.gracia.textContent = String(cobrosCache.gracia.length);
-            if (contadores.vencidos) contadores.vencidos.textContent = String(cobrosCache.vencidos.length);
-
-            var llenar = function (id, lista, accionesDe) {
-                var caja = $(id);
-                if (!caja) return;
-                caja.textContent = '';
-                if (!lista.length) {
-                    caja.appendChild(crear('p', 'cobro-vacio', 'Nadie por acá.'));
-                    return;
-                }
-                lista.forEach(function (f) { caja.appendChild(tarjetaCobro(f, accionesDe(f))); });
-            };
-
-            llenar('lista-porvencer', cobrosCache.porvencer, function (f) {
-                return [
-                    botonCobro('Pago +30 d', 'btn-primario', function (e) { registrarPago(f, e.target); }),
-                    botonCobro('Trial +7', '', function (e) { extenderTrial(f, 7, e.target); }),
-                    botonCobro('Trial +14', '', function (e) { extenderTrial(f, 14, e.target); })
-                ];
-            });
-
-            llenar('lista-gracia', cobrosCache.gracia, function (f) {
-                return [
-                    botonCobro('Pago +30 d', 'btn-primario', function (e) { registrarPago(f, e.target); })
-                ];
-            });
-
-            llenar('lista-vencidos', cobrosCache.vencidos, function (f) {
-                return [
-                    botonCobro('Pago +30 d', 'btn-primario', function (e) { registrarPago(f, e.target); }),
-                    botonCobro('Trial +14', '', function (e) { extenderTrial(f, 14, e.target); })
-                ];
-            });
-        }
-
-        async function refrescarCobros() {
-            try {
-                await cargarCobros();
-                pintarCobros();
-            } catch (error) {
-                console.error('cobros:', error);
-                toast('No se pudieron cargar los cobros: ' + (error.message || 'error de conexión'), 'error');
-            }
-        }
-
-        async function registrarPago(fila, boton) {
-            var plan = fila.plan_efectivo || fila.plan_guardado || 'pro';
-            if (plan === 'gratis') {
-                toast('Ese salón está en el plan Gratis: cambiale el plan antes de registrar un pago.', 'error');
-                return;
-            }
-            var ok = await confirmar(
-                'Registrar pago',
-                'Se registra el pago de ' + (fila.nombre || 'el salón') + ' y se extiende 30 días el plan ' + nombrePlan(plan) + '.',
-                'Registrar pago'
-            );
-            if (!ok) return;
-
-            ocupado(boton, '…');
-            try {
-                var base = fila.vence_en ? new Date(fila.vence_en) : new Date();
-                if (isNaN(base.getTime()) || base < new Date()) base = new Date();
-                var vence = isoFecha(sumarDias(base, 30));
-
-                var sus = await supabase.rpc('admin_set_suscripcion', {
-                    p_salon: fila.salon_id,
-                    p_plan: plan,
-                    p_estado: 'active',
-                    p_vence: vence
-                });
-                if (sus.error) throw sus.error;
-
-                var salon = await supabase.from('salones')
-                    .update({ plan_id: plan, estado_suscripcion: 'active', suscripcion_desde: new Date().toISOString() })
-                    .eq('id', fila.salon_id)
-                    .select('id');
-                if (salon.error) throw salon.error;
-
-                toast('Pago registrado. Vence el ' + fechaCorta(vence) + '.', 'ok');
-                await refrescarCobros();
-            } catch (error) {
-                console.error('registrarPago:', error);
-                toast('No se pudo registrar el pago: ' + (error.message || 'error de conexión'), 'error');
-                ocupado(boton, '');
-            }
-        }
-
-        async function extenderTrial(fila, dias, boton) {
-            var ok = await confirmar(
-                'Extender prueba',
-                'Se le suman ' + dias + ' días de prueba a ' + (fila.nombre || 'el salón') + '.',
-                'Extender +' + dias + ' d'
-            );
-            if (!ok) return;
-
-            ocupado(boton, '…');
-            try {
-                var plan = await supabase.rpc('admin_saas_plan', { p_salon: fila.salon_id });
-                if (plan.error) throw plan.error;
-                var datos = (plan.data || [])[0] || {};
-                var base = datos.trial_hasta ? new Date(datos.trial_hasta) : null;
-                if (!base || isNaN(base.getTime()) || base < new Date()) base = new Date();
-                var nuevo = sumarDias(base, dias);
-
-                var res = await supabase.from('salones')
-                    .update({ trial_hasta: nuevo.toISOString(), estado_suscripcion: 'trial' })
-                    .eq('id', fila.salon_id)
-                    .select('id');
-                if (res.error) throw res.error;
-
-                toast('Prueba extendida hasta el ' + fechaCorta(nuevo.toISOString()) + '.', 'ok');
-                await refrescarCobros();
-            } catch (error) {
-                console.error('extenderTrial:', error);
-                toast('No se pudo extender la prueba: ' + (error.message || 'error de conexión'), 'error');
-                ocupado(boton, '');
-            }
-        }
-
-        async function aplicarDegradaciones() {
-            if (!cobrosCache.vencidos.length) {
-                toast('No hay degradaciones pendientes.', 'ok');
-                return;
-            }
-            var ok = await confirmar(
-                'Aplicar degradaciones',
-                'Se pasan a plan Gratis ' + cobrosCache.vencidos.length + ' salón(es) vencidos. La acción queda en auditoría.',
-                'Aplicar',
-                true
-            );
-            if (!ok) return;
-            var boton = $('cobros-aplicar');
-            ocupado(boton, 'Aplicando…');
-            try {
-                var res = await supabase.rpc('admin_saas_vencimientos', { p_aplicar: true });
-                if (res.error) throw res.error;
-                toast('Degradaciones aplicadas.', 'ok');
-                await refrescarCobros();
-            } catch (error) {
-                console.error('degradaciones:', error);
-                toast('No se pudieron aplicar: ' + (error.message || 'error de conexión'), 'error');
-            } finally {
-                ocupado(boton, '');
-            }
-        }
-
-        // â”€â”€ auditoría â”€â”€
-        function resumenDetalle(detalle) {
+function resumenDetalle(detalle) {
             if (detalle == null) return '—';
             if (typeof detalle === 'string') return detalle;
             var partes = [];
@@ -7156,12 +6324,12 @@
                 pintarUsuarios();
             });
         }
-        if ($('plan-crear')) $('plan-crear').addEventListener('click', crearPlanNuevo);
-
-        $('filtro-estado').addEventListener('change', function () {
-            filtroEstado = $('filtro-estado').value;
-            pintarSalones();
-        });
+        if ($('filtro-estado')) {
+            $('filtro-estado').addEventListener('change', function () {
+                filtroEstado = $('filtro-estado').value;
+                pintarSalones();
+            });
+        }
         if ($('filtro-publicacion')) {
             $('filtro-publicacion').addEventListener('change', function () {
                 filtroPublicacion = $('filtro-publicacion').value;
@@ -7205,8 +6373,6 @@
         $('anuncio-publicar').addEventListener('click', publicarAnuncio);
 
         // I63 · cobros
-        if ($('cobros-refrescar')) $('cobros-refrescar').addEventListener('click', refrescarCobros);
-        if ($('cobros-aplicar')) $('cobros-aplicar').addEventListener('click', aplicarDegradaciones);
 
         // I55 · patrocinadores
         if ($('pat-guardar')) $('pat-guardar').addEventListener('click', guardarPatrocinador);
