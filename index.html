@@ -10993,18 +10993,23 @@
                 ocultarPantallaCarga();
             }
 
-            async function arrancar() {
+            async function arrancar(columnasListas) {
                 cargarPeriodo();
                 cargarFiltroDeudas();
                 await dbReady;
                 if (!calendarioIniciado) { initCalendar(); calendarioIniciado = true; }
-                await detectarColumnas();
+                // La detección de columnas arranca antes (en paralelo con el plan)
+                // y se espera recién antes de leer turnos.
+                await (columnasListas || detectarColumnas());
                 await cargarTodo();
                 await loadAppointments();
-                await evaluarMigracion();
                 showView('calendar');
                 dateFilter.value = todayISO();
                 pintarFiltroDeudas();
+                // Evaluar la migración no debe frenar el telón ni los candados.
+                void evaluarMigracion().catch(function (error) {
+                    console.warn('No se pudo evaluar la migración:', error && error.message);
+                });
             }
 
             async function iniciarApp(session) {
@@ -11076,9 +11081,14 @@
                     }
                     // I56: el plan efectivo se resuelve antes de pintar la UI, para
                     // que candados, patrocinador y límites arranquen correctos.
+                    // Las columnas de turnos no dependen del plan: se detectan
+                    // en paralelo mientras se resuelve el plan efectivo.
+                    const columnasListas = detectarColumnas();
                     await cargarPlanEfectivo();
-                    // I90: paletas Premium regaladas por el SuperAdmin.
-                    await cargarPaletasDesbloqueadas();
+                    // I90: paletas Premium regaladas por el SuperAdmin. Depende del
+                    // plan (usa esPlanGratis), pero corre en paralelo con arrancar
+                    // (lo más lento) y se espera antes de levantar el telón.
+                    const paletasListas = cargarPaletasDesbloqueadas();
                     // I97 · mostramos el shell debajo del telón (display real)
                     // para que FullCalendar mida bien; el telón sigue tapando
                     // hasta que la app terminó de cargar.
@@ -11087,7 +11097,9 @@
                     aplicarModoSoporte();
                     cargarFlagsApp();
                     document.body.classList.add('app-lista');
-                    await arrancar();
+                    await arrancar(columnasListas);
+                    // Paletas resueltas antes de mostrar la app (evita flash de tema).
+                    await paletasListas;
                     mostrarSeccion("agenda");
                     // I98 · sesión válida y app lista: recién acá se libera el
                     // login y se quita login-listo antes de mostrar la app.
