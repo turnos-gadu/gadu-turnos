@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Tramo T3 · Service Worker v25.
+ * Tramo T3 · Service Worker v26.
  *
  * Verifica el contrato del shell/caché:
- *   · CACHE = gadu-turnos-v25 (y sin rastro de v24);
+ *   · CACHE = gadu-turnos-v26 (sin rastro de v25);
  *   · `admin.html` precargado en SHELL;
  *   · fallback offline honesto para /admin.html (nunca la landing `./`);
  *   · la caché de navegaciones no crece con URLs con query.
@@ -27,9 +27,9 @@ function listaShell() {
   return sw.slice(inicio, fin);
 }
 
-test('T3 · la caché sube a gadu-turnos-v25 y no queda v24', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v25';/);
-  assert.doesNotMatch(sw, /gadu-turnos-v24/);
+test('T3 · la caché sube a gadu-turnos-v26 y no queda v25', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v26';/);
+  assert.doesNotMatch(sw, /gadu-turnos-v25/);
 });
 
 test('T3 · admin.html entra en el precache del shell', () => {

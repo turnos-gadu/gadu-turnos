@@ -102,7 +102,7 @@ test('reservar · caché del rango por servicio+profesional y TTL', () => {
 test('reservar · solo cachea si vino del rango y refresca en fallback', () => {
   assert.match(reservar, /var vinoDeRango = false;/);
   assert.match(reservar, /vinoDeRango = true;/);
-  assert.match(reservar, /if \(vinoDeRango\) guardarSlotsRango\(/);
+  assert.match(reservar, /if \(vinoDeRango && consultados > 0\) guardarSlotsRango\(/);
   assert.match(reservar, /Al cambiar de servicio\/profesional o recargar días, la caché vieja no sirve\./);
 });
 

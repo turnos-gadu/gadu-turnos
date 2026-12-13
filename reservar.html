@@ -683,6 +683,29 @@
         return RANGO_SLOTS.dias[fecha] || null;
       }
 
+      function limpiarHorasPorError() {
+        var cont = $('horas-chips');
+        var select = $('reserva-hora');
+        var boton = $('reserva-btn');
+        var aviso = $('sin-horarios');
+        SLOTS_POR_HORA = {};
+        if (cont) cont.textContent = '';
+        if (select) {
+          select.textContent = '';
+          select.disabled = true;
+          select.removeAttribute('aria-busy');
+        }
+        if (boton) {
+          boton.disabled = true;
+          boton.removeAttribute('aria-busy');
+        }
+        if (aviso) {
+          aviso.textContent = '';
+          aviso.classList.add('oculto');
+        }
+        mostrarError('');
+      }
+
       async function pintarDias() {
         var cont = $('dias-chips');
         var estado = $('dias-estado');
@@ -695,6 +718,8 @@
 
         var token = ++DIAS_REQUEST;
         var hoy = fechaLocalISO();
+        // I122 · el selector manual no permite fechas pasadas (hora Argentina).
+        fechaInput.min = hoy;
         var profesionalId = profesionalParaDisponibilidad();
         var fechas = [];
         for (var i = 0; i < DIAS_VISIBLES; i++) fechas.push(sumarDias(hoy, i));
@@ -722,9 +747,6 @@
         }
         if (token !== DIAS_REQUEST) return;
 
-        // Solo se cachea lo que vino del rango (no el fallback por día).
-        if (vinoDeRango) guardarSlotsRango(servicio, profesionalId, fechas, diasRango);
-
         if (!resultados) {
           resultados = await Promise.all(fechas.map(function (fecha) {
             return pedirDisponibilidad(fecha, servicio, profesionalId)
@@ -732,6 +754,13 @@
           }));
           if (token !== DIAS_REQUEST) return;
         }
+
+        // Un `null` es fallo de consulta; `{slots:[]}` es respuesta válida sin cupo.
+        var fallidos = resultados.filter(function (r) { return r === null; }).length;
+        var consultados = resultados.length - fallidos;
+
+        // Solo se cachea lo que vino del rango y sirvió al menos un día.
+        if (vinoDeRango && consultados > 0) guardarSlotsRango(servicio, profesionalId, fechas, diasRango);
 
         cont.textContent = '';
         if (estado) { estado.textContent = ''; estado.classList.add('oculto'); }
@@ -763,9 +792,19 @@
           return;
         }
         fechaInput.value = hoy;
+        if (!consultados) {
+          // Ningún día respondió: es error de conexión/consulta, no falta de cupo.
+          if (estado) {
+            estado.textContent = 'No pudimos consultar la disponibilidad. Revisá tu conexión e intentá de nuevo.';
+            estado.classList.remove('oculto');
+          }
+          limpiarHorasPorError();
+          return;
+        }
         if (estado) {
           estado.textContent = 'No hay horarios libres en los próximos ' + DIAS_VISIBLES +
-            ' días. Probá con otro día o escribile al salón.';
+            ' días. Probá con otro día o escribile al salón.' +
+            (fallidos ? ' Algunos días no se pudieron consultar.' : '');
           estado.classList.remove('oculto');
         }
         await actualizarSlots();

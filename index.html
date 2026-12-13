@@ -10390,7 +10390,7 @@
             // I93 · Notificaciones in-app (campana + badge + sonido)
             // ══════════════════════════════════════════════════════════════
             // I93 · Sonido con Web Audio API. Funciona en iOS/Safari; el .ogg no.
-            var notifEstado = { lista: [], noLeidas: 0, timer: null, ultimaNueva: null };
+            var notifEstado = { lista: [], noLeidas: 0, timer: null, ultimaNueva: null, iniciado: false };
             var notifCtx = null;
 
             function asegurarAudioCtx() {
@@ -10572,7 +10572,8 @@
 
             function iniciarNotificaciones() {
                 const btn = document.getElementById('notif-btn');
-                if (!btn || notifEstado.timer) return;
+                if (!btn || notifEstado.iniciado) return;
+                notifEstado.iniciado = true;
 
                 btn.addEventListener('click', function (evento) {
                     evento.stopPropagation();
@@ -10591,8 +10592,26 @@
                     if (evento.key === 'Escape') alternarPanelNotif(false);
                 });
 
+                function programarNotificaciones() {
+                    if (notifEstado.timer) return;
+                    notifEstado.timer = setInterval(function () { cargarNotificaciones(false); }, 30000);
+                }
+
                 cargarNotificaciones(true);
-                notifEstado.timer = setInterval(function () { cargarNotificaciones(false); }, 30000);
+                // I93 · no se consulta en segundo plano: pausa con la pestaña oculta.
+                if (!document.hidden) programarNotificaciones();
+
+                document.addEventListener('visibilitychange', function () {
+                    if (document.hidden) {
+                        if (notifEstado.timer) {
+                            clearInterval(notifEstado.timer);
+                            notifEstado.timer = null;
+                        }
+                        return;
+                    }
+                    cargarNotificaciones(true);
+                    programarNotificaciones();
+                });
             }
 
             // I49 · feature flags públicas (se leen antes del login)
@@ -14813,7 +14832,7 @@
             }
 
             // ─────────────────────────────────────────────────────────────
-            // I55 · planes y patrocinio (modelo freemium)
+            // I55 · planes y patrocinio (modelo Gratis/Pro)
             // Los precios y límites salen de la tabla `planes`; si la consulta
             // falla se usan estos valores, que son los que hoy tiene la base.
             // ─────────────────────────────────────────────────────────────
@@ -14873,7 +14892,9 @@
             }
 
             function datosPlan(id) {
-                const normalizado = String(id === 'premium' ? 'pro' : (id || 'gratis'));
+                const crudo = String(id || 'gratis');
+                // founder/premium son el mismo Pro para la UI de Turnos.
+                const normalizado = (crudo === 'premium' || crudo === 'founder') ? 'pro' : crudo;
                 const buscado = normalizado;
                 const encontrado = (planesCache || []).filter(function (p) { return p.id === buscado; })[0];
                 if (encontrado) return encontrado;
@@ -15598,19 +15619,24 @@
                 await cargarPlanes();
                 // I56: primero el plan efectivo, después se pinta todo.
                 await cargarPlanEfectivo();
-                const actualId = (controlProVigente() && !contexto.esFundador)
+                const actualId = contexto.esFundador
                     ? 'pro'
-                    : (contexto.planId === 'premium' ? 'pro' : (contexto.planId || 'gratis'));
+                    : (controlProVigente()
+                        ? 'pro'
+                        : (contexto.planId === 'premium' ? 'pro' : (contexto.planId || 'gratis')));
                 const actual = datosPlan(actualId);
                 const gratis = datosPlan('gratis');
                 const pro = datosPlan('pro');
 
                 const chip = document.getElementById('mi-plan-chip');
                 if (chip) {
-                    // I115 · Prueba Pro otorgada por GADU Control: se muestra
-                    // como Pro con sus días. Nunca se nombra un pago.
+                    // I103 · Fundador: Pro sin vencimiento, con distintivo propio.
                     const control = planVigente.control;
-                    if (controlProVigente() && control.trial) {
+                    if (contexto.esFundador === true) {
+                        chip.textContent = 'Pro · Fundador';
+                    } else if (controlProVigente() && control.trial) {
+                        // I115 · Prueba Pro otorgada por GADU Control: se muestra
+                        // como Pro con sus días. Nunca se nombra un pago.
                         chip.textContent = actual.nombre + ' · Prueba'
                             + (control.dias !== null && control.dias !== undefined ? ' (' + control.dias + ' d)' : '');
                     } else {
@@ -16539,6 +16565,9 @@
             const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
             let profesionalEditando = null;
             let horariosEditando = [];
+            // I122 · false si la consulta de horarios falló al abrir el modal:
+            // en ese caso no se permite guardar para no pisar datos existentes.
+            let horariosProfesionalCargados = false;
 
             function crearFilaHorario(dia, h, grupo) {
                 const fila = document.createElement('div');
@@ -16588,6 +16617,8 @@
             }
 
             function agregarTramoHorario(dia, grupo) {
+                const nota = grupo.querySelector('.horario-nota');
+                if (nota) nota.remove();
                 const fila = crearFilaHorario(dia, {
                     dia_semana: dia,
                     hora_inicio: '09:00',
@@ -16675,6 +16706,9 @@
                     if (!porDia[h.dia_semana]) porDia[h.dia_semana] = [];
                     porDia[h.dia_semana].push(h);
                 });
+                // Si no hay NINGUNA fila, la reserva usa el fallback 09–20;
+                // si hay filas pero falta un día, ese día está cerrado.
+                const sinTramos = !(horarios && horarios.length);
                 [1, 2, 3, 4, 5, 6, 0].forEach(function (dia) {
                     const grupo = document.createElement('div');
                     grupo.className = 'horario-grupo';
@@ -16692,9 +16726,17 @@
                     cab.appendChild(agregar);
                     grupo.appendChild(cab);
 
-                    const filas = porDia[dia] && porDia[dia].length
-                        ? porDia[dia]
-                        : [{ dia_semana: dia, hora_inicio: '09:00', hora_fin: '20:00', activo: true }];
+                    // Día sin filas = sin tramos. No se inventan 09–20 tildados:
+                    // eso hacía que guardar abriera fines de semana sin querer.
+                    const filas = porDia[dia] && porDia[dia].length ? porDia[dia] : [];
+                    if (!filas.length) {
+                        const nota = document.createElement('p');
+                        nota.className = 'setting-note horario-nota';
+                        nota.textContent = sinTramos
+                            ? 'Sin tramos cargados · si no agregás ninguno, la reserva usa 09:00–20:00 por defecto.'
+                            : 'Sin tramos este día · la reserva lo muestra cerrado.';
+                        grupo.appendChild(nota);
+                    }
                     filas.forEach(function (h) {
                         grupo.appendChild(crearFilaHorario(dia, h, grupo));
                     });
@@ -16749,16 +16791,25 @@
                 });
                 const error = document.getElementById('profesional-error');
                 if (error) { error.textContent = ''; error.classList.add('hidden'); }
+                horariosProfesionalCargados = false;
                 pintarHorariosProfesional([]);
 
                 try {
-                    const { data } = await supabase
+                    const { data, error: errorHorarios } = await supabase
                         .from('profesional_horarios')
                         .select('dia_semana, hora_inicio, hora_fin, activo')
                         .eq('salon_id', contexto.salonId)
                         .eq('miembro_id', miembro.id);
-                    if (data && data.length) pintarHorariosProfesional(data);
-                } catch (e) { /* se usa el fallback */ }
+                    if (errorHorarios) throw errorHorarios;
+                    pintarHorariosProfesional(data || []);
+                    horariosProfesionalCargados = true;
+                } catch (e) {
+                    console.warn('No se pudieron cargar los horarios del profesional:', e);
+                    if (error) {
+                        error.textContent = 'No se pudieron cargar los horarios. Cerrá y volvé a abrir antes de guardar.';
+                        error.classList.remove('hidden');
+                    }
+                }
 
                 await pintarServiciosProfesional(miembro);
                 await pintarBloqueosProfesional(miembro);
@@ -16774,38 +16825,56 @@
                 const telefono = String((document.getElementById('profesional-telefono') || {}).value || '').trim();
                 const visible = !!(document.getElementById('profesional-telefono-visible') || {}).checked;
                 const color = String((document.getElementById('profesional-color') || {}).value || '#B08A4F');
+                if (errorEl) { errorEl.textContent = ''; errorEl.classList.add('hidden'); }
+
+                if (!horariosProfesionalCargados) {
+                    if (errorEl) {
+                        errorEl.textContent = 'No se pudieron cargar los horarios de este profesional. Cerrá y volvé a abrir antes de guardar.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
                 const filas = Array.from(document.querySelectorAll('#profesional-horarios .horario-fila'));
-                const horarios = filas.map(function (fila) {
+                const horariosCrudos = filas.map(function (fila) {
                     return {
                         dia_semana: Number(fila.dataset.dia),
                         hora_inicio: fila.querySelectorAll('input[type="time"]')[0].value + ':00',
                         hora_fin: fila.querySelectorAll('input[type="time"]')[1].value + ':00',
                         activo: fila.querySelector('input[type="checkbox"]').checked
                     };
-                }).filter(function (h) { return h.hora_inicio < h.hora_fin; });
-
-                if (errorEl) { errorEl.textContent = ''; errorEl.classList.add('hidden'); }
+                });
+                const invalido = horariosCrudos.find(function (h) {
+                    return !/^\d{2}:\d{2}:00$/.test(h.hora_inicio) ||
+                        !/^\d{2}:\d{2}:00$/.test(h.hora_fin) ||
+                        h.hora_inicio >= h.hora_fin;
+                });
+                if (invalido) {
+                    if (errorEl) {
+                        errorEl.textContent = 'El ' + DIAS_SEMANA[invalido.dia_semana] +
+                            ' tiene un tramo inválido (' + String(invalido.hora_inicio).slice(0, 5) +
+                            '–' + String(invalido.hora_fin).slice(0, 5) +
+                            '). El inicio tiene que ser anterior al fin.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+                const horarios = horariosCrudos;
+                const serviciosElegidos = Array.from(
+                    (document.getElementById('profesional-servicios') || {}).selectedOptions || []
+                ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
                 const textoBoton = boton ? boton.innerHTML : '';
                 if (boton) { boton.disabled = true; boton.innerHTML = 'Guardando…'; }
                 try {
-                    let res = await supabase.rpc('gadu_guardar_profesional', {
+                    // I122 · una sola RPC transaccional: si algo falla, no queda
+                    // el nombre/contacto guardado a medias.
+                    const res = await supabase.rpc('gadu_guardar_profesional_completo', {
                         p_miembro_id: profesionalEditando.id,
                         p_nombre: nombre,
                         p_telefono: telefono,
                         p_visible: visible,
-                        p_color: color
-                    });
-                    if (res.error) throw res.error;
-                    res = await supabase.rpc('gadu_guardar_horarios', {
-                        p_miembro_id: profesionalEditando.id,
-                        p_horarios: horarios
-                    });
-                    if (res.error) throw res.error;
-                    const serviciosElegidos = Array.from(
-                        (document.getElementById('profesional-servicios') || {}).selectedOptions || []
-                    ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
-                    res = await supabase.rpc('gadu_guardar_servicios_profesional', {
-                        p_miembro_id: profesionalEditando.id,
+                        p_color: color,
+                        p_horarios: horarios,
                         p_servicios: serviciosElegidos
                     });
                     if (res.error) throw res.error;
@@ -16816,11 +16885,20 @@
                     console.error('No se pudo guardar el profesional:', error);
                     if (errorEl) {
                         const mensaje = String((error && error.message) || '');
-                        errorEl.textContent = /horario_solapado/.test(mensaje)
-                            ? 'Hay tramos horarios superpuestos. Corregilos antes de guardar.'
-                            : (/horario_invalido/.test(mensaje)
-                                ? 'Hay un tramo con horas inválidas.'
-                                : 'No se pudo guardar. Verificá que la migración i111/i113 esté aplicada.');
+                        const codigo = String((error && error.code) || '');
+                        const faltaRpc = codigo === 'PGRST202' ||
+                            /could not find the function|does not exist|no existe la funci[oó]n/i.test(mensaje);
+                        if (faltaRpc) {
+                            errorEl.textContent = 'Falta aplicar la migración i122 en Supabase. No se guardó nada.';
+                        } else if (/horario_solapado/.test(mensaje)) {
+                            errorEl.textContent = 'Hay tramos horarios superpuestos. No se guardó nada; corregilos antes de reintentar.';
+                        } else if (/horario_invalido/.test(mensaje)) {
+                            errorEl.textContent = 'Hay un tramo con horas inválidas. No se guardó nada.';
+                        } else if (/sin_permisos/.test(mensaje)) {
+                            errorEl.textContent = 'No tenés permisos para editar este profesional.';
+                        } else {
+                            errorEl.textContent = 'No se pudo guardar. Verificá que la migración i122 esté aplicada y reintentá.';
+                        }
                         errorEl.classList.remove('hidden');
                     }
                 } finally {
