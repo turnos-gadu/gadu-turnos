@@ -34,8 +34,8 @@ test('reservar.html · acepta slug por path y mantiene el query', () => {
   assert.ok(html.includes('/^\\/reservar\\/([^/]+)\\/?$/'), 'falta el regex de path');
   assert.match(html, /decodeURIComponent\(m\[1\]\)/);
   assert.match(html, /function slugReserva\(\)/);
-  assert.match(html, /params\.get\('slug'\) \|\| slugDeRuta\(\) \|\| params\.get\('salon'\)/);
-  assert.match(html, /var slug = slugReserva\(\);/);
+  assert.match(html, /slugDeRuta\(\) \|\| params\.get\('slug'\)/);
+  assert.match(html, /var slug = rutaSlug \|\| querySlug;/);
   assert.match(html, /return slugReserva\(\) \|\| 'default';/);
 });
 

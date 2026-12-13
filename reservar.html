@@ -287,7 +287,8 @@
       function slugReserva() {
         try {
           var params = new URLSearchParams(location.search);
-          return String(params.get('slug') || slugDeRuta() || params.get('salon') || '').trim();
+          // P0 · el path manda: /reservar/<slug> no se deja pisar por ?slug=.
+          return String(slugDeRuta() || params.get('slug') || '').trim();
         } catch (error) {
           return String(slugDeRuta() || '').trim();
         }
@@ -1031,8 +1032,20 @@
 
       async function cargar() {
         var params = new URLSearchParams(location.search);
-        var slug = slugReserva();
+        var rutaSlug = String(slugDeRuta() || '').trim();
+        var querySlug = String(params.get('slug') || '').trim();
         var salonId = (params.get('salon') || '').trim();
+
+        // P0 · no mezclar contextos: path, ?slug y ?salon son identificadores
+        // alternativos; si vienen dos distintos, no cargamos ningún salón.
+        if (rutaSlug && querySlug && rutaSlug.toLowerCase() !== querySlug.toLowerCase()) {
+          throw new Error('Este enlace mezcla dos salones distintos. Pedile al salón un link nuevo.');
+        }
+        if ((rutaSlug || querySlug) && salonId) {
+          throw new Error('Este enlace mezcla un salón por nombre y por id. Pedile al salón un link nuevo.');
+        }
+
+        var slug = rutaSlug || querySlug;
         if (!slug && !salonId) {
           throw new Error('Este link no tiene un salón válido.');
         }

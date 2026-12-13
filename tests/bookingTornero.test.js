@@ -27,11 +27,12 @@ test('i117 existe y no es más vieja que la última migración', () => {
   assert.ok(Math.max(...versiones) >= 117);
 });
 
-test('i117 sólo cae al 09–20 si el profesional nunca cargó horarios', () => {
-  const sql = leer('supabase/sql/i117_gadu_tornero_disponibilidad_real.sql');
+test('i123 solo cae al 09–20 para un legado explícito', () => {
+  const sql = leer('supabase/sql/i123_gadu_slots_reales.sql');
 
-  // El fallback queda condicionado a que no exista ninguna fila del miembro.
-  assert.match(sql, /select p\.miembro_id, time '09:00', time '20:00'[\s\S]*?where not exists/);
+  // El fallback exige horarios_legacy y que el miembro no tenga filas.
+  assert.match(sql, /horarios_legacy boolean not null default false/);
+  assert.match(sql, /where p\.horarios_legacy[\s\S]*?and not exists/);
   assert.match(sql, /from public\.profesional_horarios h2[\s\S]*?and h2\.salon_id = p_salon_id/);
 
   // Devuelve las claves nuevas y mantiene la firma/grants.

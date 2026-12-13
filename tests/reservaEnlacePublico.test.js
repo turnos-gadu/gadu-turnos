@@ -52,6 +52,9 @@ test('index.html · ya no genera enlaces con reservar.html?slug', () => {
   assert.match(html, /Tu link público de reservas: \/reservar\/' \+ slug/);
 });
 
-test('reservar.html · sigue aceptando el formato viejo ?slug=', () => {
-  assert.match(reservar, /params\.get\('slug'\) \|\| slugDeRuta\(\)/);
+test('reservar.html · el path manda y rechaza slugs mezclados', () => {
+  assert.match(reservar, /return String\(slugDeRuta\(\) \|\| params\.get\('slug'\) \|\| ''\)\.trim\(\);/);
+  assert.match(reservar, /rutaSlug\.toLowerCase\(\) !== querySlug\.toLowerCase\(\)/);
+  assert.match(reservar, /mezcla dos salones distintos/);
+  assert.match(reservar, /var slug = rutaSlug \|\| querySlug;/);
 });

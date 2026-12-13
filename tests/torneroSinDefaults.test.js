@@ -37,7 +37,8 @@ test('tornero · día sin filas no se rellena con 09–20 tildado', () => {
   assert.doesNotMatch(render, /activo:\s*true/);
   assert.match(render, /horario-nota/);
   assert.match(render, /sinTramos/);
-  assert.match(render, /Si no agregás ninguno, la reserva usa 09:00–20:00 por defecto|si no agregás ninguno, la reserva usa 09:00–20:00 por defecto/);
+  assert.match(render, /no se ofrecerán horarios hasta que agregues al menos uno/);
+  assert.match(render, /fallback explícito/);
   assert.match(render, /Sin tramos este día · la reserva lo muestra cerrado\./);
 });
 
