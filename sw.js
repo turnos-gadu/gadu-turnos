@@ -2,9 +2,9 @@
 // Red primero; cache como respaldo. Precarga el shell para que la app abra
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
-// GADU v26: bump por cambios de shell en index.html y reservar.html (Tramos 1 y 2).
+// GADU v27: /reservar/<slug> con fallback offline y sin cachear por slug.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v26';
+const CACHE = 'gadu-turnos-v27';
 const SHELL = [
     './',
     'index.html',
@@ -36,7 +36,17 @@ const RUTAS_OFFLINE = {
 
 function rutaOffline(pathname) {
     const limpia = String(pathname || '').replace(/\/+$/, '') || '/';
-    return RUTAS_OFFLINE[limpia] || null;
+    if (RUTAS_OFFLINE[limpia]) return RUTAS_OFFLINE[limpia];
+    // /reservar/<slug> comparte el shell de reservas.
+    if (/^\/reservar\/[^/]+$/.test(limpia)) return 'reservar.html';
+    return null;
+}
+
+// Solo las rutas exactas del shell se guardan en caché; un slug nuevo no
+// debe crear una entrada nueva por cada salón.
+function esRutaShellExacta(pathname) {
+    const limpia = String(pathname || '').replace(/\/+$/, '') || '/';
+    return Object.prototype.hasOwnProperty.call(RUTAS_OFFLINE, limpia);
 }
 
 function paginaSinConexion() {
@@ -90,9 +100,10 @@ self.addEventListener('fetch', function(evento) {
         return;
     }
 
-    // Solo se guardan rutas del shell y sin query: la caché no crece sin límite.
+    // Solo se guardan rutas exactas del shell y sin query: la caché no crece
+    // por slug ni por URLs variables.
     const respaldoOffline = rutaOffline(url.pathname);
-    const sePuedeCachear = Boolean(respaldoOffline) && url.search === '';
+    const sePuedeCachear = esRutaShellExacta(url.pathname) && url.search === '';
 
     const opciones = peticion.mode === 'navigate' ? { cache: 'no-store' } : undefined;
     evento.respondWith(

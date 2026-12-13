@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Tramo T3 · Service Worker v26.
+ * Tramo T3 · Service Worker v27.
  *
  * Verifica el contrato del shell/caché:
- *   · CACHE = gadu-turnos-v26 (sin rastro de v25);
+ *   · CACHE = gadu-turnos-v27 (sin rastro de v26);
  *   · `admin.html` precargado en SHELL;
  *   · fallback offline honesto para /admin.html (nunca la landing `./`);
  *   · la caché de navegaciones no crece con URLs con query.
@@ -27,9 +27,9 @@ function listaShell() {
   return sw.slice(inicio, fin);
 }
 
-test('T3 · la caché sube a gadu-turnos-v26 y no queda v25', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v26';/);
-  assert.doesNotMatch(sw, /gadu-turnos-v25/);
+test('T3 · la caché sube a gadu-turnos-v27 y no queda v26', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v27';/);
+  assert.doesNotMatch(sw, /gadu-turnos-v26/);
 });
 
 test('T3 · admin.html entra en el precache del shell', () => {
@@ -55,7 +55,7 @@ test('T3 · sin conexión muestra una página honesta, no la landing', () => {
 });
 
 test('T3 · la caché de navegaciones no crece con queries', () => {
-  assert.match(sw, /const sePuedeCachear = Boolean\(respaldoOffline\) && url\.search === '';/);
+  assert.match(sw, /const sePuedeCachear = esRutaShellExacta\(url\.pathname\) && url\.search === '';/);
   assert.match(sw, /if \(respuesta && respuesta\.ok && sePuedeCachear\)/);
 });
 
