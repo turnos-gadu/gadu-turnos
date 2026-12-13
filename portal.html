@@ -4,25 +4,512 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="refresh" content="0; url=index.html">
-  <title>GADU Turnos</title>
+  <meta name="referrer" content="no-referrer">
+  <title>Mis turnos · GADU Turnos</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
   <style>
-    html, body { margin: 0; min-height: 100%; background: #F7F4EE; color: #121E3C; }
-    body { display: grid; place-items: center; padding: 24px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 34rem; text-align: center; }
-    img { width: 180px; max-width: 70vw; height: auto; margin: 0 auto 22px; display: block; }
-    h1 { font-family: Georgia, serif; font-size: 26px; margin: 0 0 10px; }
-    p { margin: 0 0 18px; line-height: 1.55; color: #4A5568; }
-    a { display: inline-block; min-height: 44px; padding: 12px 20px; border-radius: 10px; background: #121E3C; color: #FFFFFF; text-decoration: none; font-weight: 600; }
+    :root {
+      --ink: #121E3C; --ink-soft: #4A5568; --line: #E6E0D6;
+      --paper: #FFFFFF; --fondo: #F7F4EE; --gold: #B08A4F; --gold-ink: #8A6A35;
+      --danger: #A33A32; --ok: #2E6B3E;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--ink); }
+    a { color: var(--gold-ink); }
+    .barra { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 16px 20px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line); }
+    .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 600; }
+    .marca img { width: 44px; height: auto; }
+    .barra .volver { text-decoration: none; font-size: 13px; color: var(--ink-soft); }
+    main { width: min(760px, 100%); margin: 0 auto; padding: 28px 18px 56px; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+    .panel + .panel { margin-top: 16px; }
+    h1 { font-family: Georgia, serif; font-size: clamp(26px, 5vw, 36px); margin: 0 0 8px; }
+    h2 { font-family: Georgia, serif; font-size: 22px; margin: 0 0 8px; }
+    p { line-height: 1.55; color: var(--ink-soft); margin: 0 0 14px; }
+    .nota { font-size: 13px; }
+    .tabs { display: flex; gap: 8px; margin: 18px 0; }
+    .tab { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; }
+    .tab[aria-selected="true"] { border-color: var(--gold); background: #FBF7EF; color: var(--gold-ink); }
+    .campo { display: grid; gap: 6px; margin: 12px 0; }
+    .campo label { font-size: 13px; font-weight: 600; }
+    .campo input { min-height: 46px; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 10px; font: inherit; background: var(--paper); color: var(--ink); }
+    .campo input:focus { outline: 2px solid rgba(176,138,79,.35); outline-offset: 1px; }
+    .btn { min-height: 46px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primario { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn-peligro { color: var(--danger); border-color: #E4C8C4; }
+    .btn-sm { min-height: 38px; padding: 7px 11px; font-size: 13px; }
+    .fila-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .aviso { border: 1px solid #E8D9C2; background: #FCF7ED; color: var(--gold-ink);
+      border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+    .aviso.error { border-color: #E8C9C5; background: #FCF1EF; color: var(--danger); }
+    .aviso.oculto, .oculto { display: none !important; }
+    .turno { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--paper); }
+    .turno + .turno { margin-top: 12px; }
+    .turno-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .turno-salon { font-weight: 700; font-size: 16px; }
+    .turno-servicio { color: var(--ink-soft); font-size: 14px; margin-top: 2px; }
+    .chip-estado { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 9px;
+      border-radius: 999px; background: #F1EEE8; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .chip-estado.confirmado { background: #EAF4EC; color: var(--ok); }
+    .chip-estado.cancelado { background: #F7E8E6; color: var(--danger); }
+    .turno-meta { display: grid; gap: 4px; margin-top: 12px; font-size: 13.5px; color: var(--ink-soft); }
+    .turno-meta strong { color: var(--ink); font-weight: 600; }
+    .reprogramar { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+    .reprogramar form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    .reprogramar .campo { margin: 0; flex: 1 1 150px; }
+    .vacio { text-align: center; padding: 22px 10px; color: var(--ink-soft); }
+    .usuario { font-size: 12px; color: var(--ink-soft); }
+    .pie { text-align: center; color: var(--ink-soft); font-size: 12px; margin-top: 26px; }
+    @media (max-width: 560px) { .panel { padding: 16px; } .turno-cab { flex-direction: column; } }
   </style>
 </head>
 <body>
+  <div class="barra">
+    <a class="marca" href="/index.html">
+      <img src="/logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="44" height="22">
+      <span>GADU Turnos</span>
+    </a>
+    <a class="volver" href="/index.html">Ir a GADU Turnos</a>
+  </div>
+
   <main>
-    <img src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="180" height="90">
-    <h1>Portal de Clientas</h1>
-    <p>Esta sección no está disponible en esta versión. Ingresá a GADU Turnos desde tu agenda.</p>
-    <a href="index.html">Ir a GADU Turnos</a>
+    <section id="auth-view" class="panel">
+      <h1>Mis turnos</h1>
+      <p>Consultá, cancelá o reprogramá tus turnos. Verificamos tu identidad con un código; no necesitás contraseña.</p>
+
+      <div class="tabs" role="tablist" aria-label="Método de ingreso">
+        <button type="button" class="tab" id="tab-phone" role="tab" aria-selected="true">WhatsApp</button>
+        <button type="button" class="tab" id="tab-email" role="tab" aria-selected="false">Email</button>
+      </div>
+
+      <div id="aviso-auth" class="aviso oculto" role="status"></div>
+
+      <div id="metodo-phone">
+        <form id="phone-form">
+          <div class="campo">
+            <label for="phone">Tu WhatsApp con código de país</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+54 9 3547 123456" required>
+          </div>
+          <button class="btn btn-primario" id="phone-send" type="submit">Enviar código</button>
+        </form>
+        <form id="phone-code-form" class="oculto">
+          <div class="campo">
+            <label for="phone-code">Código de 6 dígitos</label>
+            <input id="phone-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+          </div>
+          <button class="btn btn-primario" id="phone-verify" type="submit">Verificar</button>
+        </form>
+        <p class="nota">Si tu teléfono no recibe el código, probá con Email.</p>
+      </div>
+
+      <div id="metodo-email" class="oculto">
+        <form id="email-form">
+          <div class="campo">
+            <label for="email">Tu email</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="tu@email.com" required>
+          </div>
+          <button class="btn btn-primario" id="email-send" type="submit">Enviar enlace de acceso</button>
+        </form>
+        <p class="nota">Te enviamos un enlace mágico. Si no llega, revisá spam o usá WhatsApp.</p>
+      </div>
+    </section>
+
+    <section id="turnos-view" class="oculto">
+      <div class="panel">
+        <div class="turno-cab">
+          <div>
+            <h2>Mis turnos</h2>
+            <p class="usuario" id="sesion-info">Sesión verificada</p>
+          </div>
+          <button class="btn btn-sm" id="salir" type="button">Cerrar sesión</button>
+        </div>
+        <div id="aviso-turnos" class="aviso oculto" role="status"></div>
+        <div id="turnos-list"></div>
+        <p id="turnos-vacio" class="vacio oculto">No encontramos turnos asociados a esta identidad.</p>
+      </div>
+    </section>
+
+    <p class="pie">GADU Turnos · Tus datos se muestran solo en esta sesión.</p>
   </main>
-  <script>location.replace('index.html');</script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var SUPABASE_URL = "https://wppleywdprvdlbajeubl.supabase.co";
+      var SUPABASE_KEY = "sb_publishable_Y32sTccT1KPn_rKSgCzpOw_1F3RZvK1";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var cliente = null;
+      var procesando = false;
+      var turnoActual = null;
+
+      var ESTADOS = {
+        pending: "Pendiente", pendiente: "Pendiente",
+        confirmed: "Confirmado", confirmado: "Confirmado",
+        completed: "Realizado", realizado: "Realizado",
+        cancelled: "Cancelado", cancelado: "Cancelado"
+      };
+
+      var ERRORES = {
+        sin_sesion: "Tu sesión venció. Volvé a ingresar.",
+        sin_identidad_verificada: "No pudimos verificar tu identidad. Probá con otro método.",
+        turno_no_encontrado: "No encontramos ese turno en tu cuenta.",
+        turno_no_cancelable: "Ese turno ya no se puede cancelar.",
+        cancelacion_tarde: "Solo podés cancelar hasta 24 horas antes.",
+        turno_no_reprogramable: "Ese turno ya no se puede reprogramar.",
+        reprogramacion_tarde: "Solo podés reprogramar hasta 24 horas antes.",
+        fecha_invalida: "Elegí una fecha y hora válidas.",
+        horario_no_disponible: "Ese horario ya no está disponible. Elegí otro.",
+        profesional_no_disponible: "El profesional ya no está disponible.",
+        servicio_invalido: "El servicio de ese turno ya no está disponible."
+      };
+
+      function mensajeError(error) {
+        var texto = String((error && (error.message || error.error_description)) || "");
+        var clave = Object.keys(ERRORES).find(function (k) {
+          return texto.toLowerCase().indexOf(k) !== -1;
+        });
+        return clave ? ERRORES[clave] : "No pudimos completar la operación. Probá de nuevo.";
+      }
+
+      function aviso(id, texto, esError) {
+        var el = $(id);
+        if (!el) return;
+        el.textContent = texto || "";
+        el.classList.toggle("oculto", !texto);
+        el.classList.toggle("error", !!esError);
+      }
+
+      function setOcupado(id, ocupado, texto) {
+        var el = $(id);
+        if (!el) return;
+        el.disabled = !!ocupado;
+        if (texto) el.textContent = texto;
+      }
+
+      function telefonoE164(valor) {
+        var crudo = String(valor || "").trim();
+        var prefijo = crudo.charAt(0) === "+" ? "+" : "";
+        return prefijo + crudo.replace(/\D/g, "");
+      }
+
+      function fechaLegible(fecha, hora) {
+        try {
+          var d = new Date(String(fecha) + "T" + String(hora || "00:00"));
+          if (isNaN(d.getTime())) return String(fecha) + " " + String(hora || "");
+          return new Intl.DateTimeFormat("es-AR", {
+            weekday: "short", day: "2-digit", month: "short",
+            hour: "2-digit", minute: "2-digit", hour12: false,
+            timeZone: "America/Argentina/Buenos_Aires"
+          }).format(d);
+        } catch (error) {
+          return String(fecha) + " " + String(hora || "");
+        }
+      }
+
+      function estadoClase(estado) {
+        var e = String(estado || "").toLowerCase();
+        if (e === "confirmed" || e === "confirmado") return "confirmado";
+        if (e === "cancelled" || e === "cancelado") return "cancelado";
+        return "";
+      }
+
+      function crearBoton(texto, clase, alClick) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = clase;
+        b.textContent = texto;
+        b.addEventListener("click", alClick);
+        return b;
+      }
+
+      function pintarTurnos(lista) {
+        var cont = $("turnos-list");
+        var vacio = $("turnos-vacio");
+        cont.textContent = "";
+        if (!lista || !lista.length) {
+          vacio.classList.remove("oculto");
+          return;
+        }
+        vacio.classList.add("oculto");
+
+        lista.forEach(function (t) {
+          var card = document.createElement("article");
+          card.className = "turno";
+
+          var cab = document.createElement("div");
+          cab.className = "turno-cab";
+          var info = document.createElement("div");
+          var salon = document.createElement("div");
+          salon.className = "turno-salon";
+          salon.textContent = t.salon_nombre || "Salón";
+          var servicio = document.createElement("div");
+          servicio.className = "turno-servicio";
+          servicio.textContent = t.servicio || "Servicio";
+          info.appendChild(salon);
+          info.appendChild(servicio);
+
+          var estado = document.createElement("span");
+          estado.className = "chip-estado " + estadoClase(t.estado);
+          estado.textContent = ESTADOS[String(t.estado || "").toLowerCase()] || t.estado || "Turno";
+          cab.appendChild(info);
+          cab.appendChild(estado);
+          card.appendChild(cab);
+
+          var meta = document.createElement("div");
+          meta.className = "turno-meta";
+          var fecha = document.createElement("span");
+          fecha.innerHTML = "Fecha: <strong></strong>";
+          fecha.querySelector("strong").textContent = fechaLegible(t.fecha, t.hora);
+          var prof = document.createElement("span");
+          prof.innerHTML = "Profesional: <strong></strong>";
+          prof.querySelector("strong").textContent = t.profesional || "Equipo";
+          var sena = document.createElement("span");
+          sena.innerHTML = "Seña: <strong></strong>";
+          sena.querySelector("strong").textContent = Number(t.sena || 0) > 0
+            ? "$ " + Number(t.sena).toLocaleString("es-AR")
+            : "Sin seña";
+          meta.appendChild(fecha);
+          meta.appendChild(prof);
+          meta.appendChild(sena);
+          card.appendChild(meta);
+
+          var acciones = document.createElement("div");
+          acciones.className = "fila-botones";
+          var cancelable = ["confirmed", "confirmado", "pending", "pendiente"].indexOf(String(t.estado || "").toLowerCase()) !== -1;
+          if (cancelable) {
+            acciones.appendChild(crearBoton("Cancelar turno", "btn btn-sm btn-peligro", function () {
+              cancelarTurno(t, acciones);
+            }));
+            acciones.appendChild(crearBoton("Reprogramar", "btn btn-sm", function () {
+              mostrarReprogramar(t, card);
+            }));
+          }
+          card.appendChild(acciones);
+          cont.appendChild(card);
+        });
+      }
+
+      async function cancelarTurno(t, contenedor) {
+        if (!window.confirm("¿Cancelar este turno? Esta acción no se puede deshacer.")) return;
+        var boton = contenedor.querySelector("button");
+        if (boton) { boton.disabled = true; boton.textContent = "Cancelando…"; }
+        try {
+          var res = await cliente.rpc("cancelar_mi_turno", { p_turno_id: t.turno_id });
+          if (res.error) throw res.error;
+          aviso("aviso-turnos", "Turno cancelado.", false);
+          await cargarTurnos();
+        } catch (error) {
+          aviso("aviso-turnos", mensajeError(error), true);
+          if (boton) { boton.disabled = false; boton.textContent = "Cancelar turno"; }
+        }
+      }
+
+      function mostrarReprogramar(t, card) {
+        var existente = card.querySelector(".reprogramar");
+        if (existente) { existente.remove(); return; }
+
+        var caja = document.createElement("div");
+        caja.className = "reprogramar";
+        var form = document.createElement("form");
+        var campoFecha = document.createElement("div");
+        campoFecha.className = "campo";
+        var labelFecha = document.createElement("label");
+        labelFecha.textContent = "Nueva fecha";
+        var inputFecha = document.createElement("input");
+        inputFecha.type = "date";
+        inputFecha.required = true;
+        inputFecha.min = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+        campoFecha.appendChild(labelFecha);
+        campoFecha.appendChild(inputFecha);
+
+        var campoHora = document.createElement("div");
+        campoHora.className = "campo";
+        var labelHora = document.createElement("label");
+        labelHora.textContent = "Nueva hora";
+        var inputHora = document.createElement("input");
+        inputHora.type = "time";
+        inputHora.required = true;
+        campoHora.appendChild(labelHora);
+        campoHora.appendChild(inputHora);
+
+        var boton = document.createElement("button");
+        boton.type = "submit";
+        boton.className = "btn btn-primario btn-sm";
+        boton.textContent = "Confirmar cambio";
+        form.appendChild(campoFecha);
+        form.appendChild(campoHora);
+        form.appendChild(boton);
+        caja.appendChild(form);
+
+        form.addEventListener("submit", async function (evento) {
+          evento.preventDefault();
+          boton.disabled = true;
+          boton.textContent = "Guardando…";
+          try {
+            var res = await cliente.rpc("reprogramar_mi_turno", {
+              p_turno_id: t.turno_id,
+              p_fecha: inputFecha.value,
+              p_hora: inputHora.value + ":00"
+            });
+            if (res.error) throw res.error;
+            aviso("aviso-turnos", "Turno reprogramado.", false);
+            await cargarTurnos();
+          } catch (error) {
+            aviso("aviso-turnos", mensajeError(error), true);
+            boton.disabled = false;
+            boton.textContent = "Confirmar cambio";
+          }
+        });
+
+        card.appendChild(caja);
+      }
+
+      async function cargarTurnos() {
+        var cont = $("turnos-list");
+        cont.textContent = "";
+        var res = await cliente.rpc("mis_turnos");
+        if (res.error) throw res.error;
+        pintarTurnos(res.data || []);
+      }
+
+      function mostrarApp(mostrar) {
+        $("auth-view").classList.toggle("oculto", mostrar);
+        $("turnos-view").classList.toggle("oculto", !mostrar);
+      }
+
+      async function procesarSesion(session) {
+        if (!session) {
+          mostrarApp(false);
+          return;
+        }
+        if (procesando) return;
+        procesando = true;
+        try {
+          var vincular = await cliente.rpc("vincular_mi_cuenta_verificada");
+          if (vincular.error) throw vincular.error;
+          await cargarTurnos();
+          mostrarApp(true);
+          aviso("aviso-turnos", "", false);
+        } catch (error) {
+          mostrarApp(false);
+          aviso("aviso-auth", mensajeError(error), true);
+          try { await cliente.auth.signOut(); } catch (e) { /* noop */ }
+        } finally {
+          procesando = false;
+        }
+      }
+
+      function mostrarMetodo(metodo) {
+        var esPhone = metodo === "phone";
+        $("tab-phone").setAttribute("aria-selected", esPhone ? "true" : "false");
+        $("tab-email").setAttribute("aria-selected", esPhone ? "false" : "true");
+        $("metodo-phone").classList.toggle("oculto", !esPhone);
+        $("metodo-email").classList.toggle("oculto", esPhone);
+      }
+
+      async function init() {
+        if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY) {
+          aviso("aviso-auth", "Falta configurar Supabase en esta página.", true);
+          return;
+        }
+        cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        $("tab-phone").addEventListener("click", function () { mostrarMetodo("phone"); });
+        $("tab-email").addEventListener("click", function () { mostrarMetodo("email"); });
+        $("salir").addEventListener("click", async function () {
+          try { await cliente.auth.signOut(); } catch (error) { /* noop */ }
+          mostrarApp(false);
+          aviso("aviso-auth", "Sesión cerrada.", false);
+        });
+
+        $("phone-form").addEventListener("submit", async function (evento) {
+          evento.preventDefault();
+          var phone = telefonoE164($("phone").value);
+          if (!/^\+[1-9]\d{7,15}$/.test(phone)) {
+            aviso("aviso-auth", "Escribí el teléfono con código de país, por ejemplo +54 9 3547 123456.", true);
+            return;
+          }
+          setOcupado("phone-send", true, "Enviando…");
+          aviso("aviso-auth", "", false);
+          try {
+            var res = await cliente.auth.signInWithOtp({ phone: phone });
+            if (res.error) throw res.error;
+            $("phone-code-form").classList.remove("oculto");
+            aviso("aviso-auth", "Te enviamos un código por WhatsApp/SMS.", false);
+          } catch (error) {
+            aviso("aviso-auth", "No pudimos enviar el código. Probá con Email o revisá la configuración de Phone Auth. " + mensajeError(error), true);
+          } finally {
+            setOcupado("phone-send", false, "Enviar código");
+          }
+        });
+
+        $("phone-code-form").addEventListener("submit", async function (evento) {
+          evento.preventDefault();
+          var phone = telefonoE164($("phone").value);
+          var token = $("phone-code").value.replace(/\D/g, "");
+          if (token.length < 4) {
+            aviso("aviso-auth", "Escribí el código que recibiste.", true);
+            return;
+          }
+          setOcupado("phone-verify", true, "Verificando…");
+          try {
+            var res = await cliente.auth.verifyOtp({ phone: phone, token: token, type: "sms" });
+            if (res.error) throw res.error;
+            await procesarSesion(res.data.session);
+          } catch (error) {
+            aviso("aviso-auth", mensajeError(error), true);
+          } finally {
+            setOcupado("phone-verify", false, "Verificar");
+          }
+        });
+
+        $("email-form").addEventListener("submit", async function (evento) {
+          evento.preventDefault();
+          var email = $("email").value.trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            aviso("aviso-auth", "Escribí un email válido.", true);
+            return;
+          }
+          setOcupado("email-send", true, "Enviando…");
+          aviso("aviso-auth", "", false);
+          try {
+            var res = await cliente.auth.signInWithOtp({
+              email: email,
+              options: { emailRedirectTo: window.location.origin + "/portal.html" }
+            });
+            if (res.error) throw res.error;
+            aviso("aviso-auth", "Revisá tu email y abrí el enlace de acceso.", false);
+          } catch (error) {
+            aviso("aviso-auth", mensajeError(error), true);
+          } finally {
+            setOcupado("email-send", false, "Enviar enlace de acceso");
+          }
+        });
+
+        cliente.auth.onAuthStateChange(function (_evento, session) {
+          if (session) procesarSesion(session);
+        });
+
+        var sesion = await cliente.auth.getSession();
+        if (sesion.data && sesion.data.session) {
+          await procesarSesion(sesion.data.session);
+        }
+      }
+
+      init().catch(function () {
+        aviso("aviso-auth", "No pudimos iniciar el portal. Recargá la página.", true);
+      });
+    })();
+  </script>
 </body>
 </html>

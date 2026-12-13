@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/reservar",
+      "destination": "/reservar.html"
+    },
+    {
+      "source": "/reservar/",
+      "destination": "/reservar.html"
+    },
+    {
       "source": "/reservar/:slug",
       "destination": "/reservar.html"
     },

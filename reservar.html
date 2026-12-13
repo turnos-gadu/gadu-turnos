@@ -252,6 +252,7 @@
         <div id="exito-resumen" class="exito-resumen oculto"></div>
         <div id="exito-instrucciones" class="exito-instrucciones oculto"></div>
         <a id="exito-wa" class="btn exito-wa oculto" href="#" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+        <a id="exito-portal" class="btn" href="/portal.html">Ver mis turnos</a>
         <button type="button" id="otra-btn" class="btn">Reservar otro turno</button>
       </div>
     </main>
@@ -296,6 +297,66 @@
 
       function claveLanding() {
         return slugReserva() || 'default';
+      }
+
+      // P1 · atribución de campaña: se captura una vez por slug y se guarda
+      // solo en sessionStorage (sin PII, sin tocar la URL de éxito).
+      var ATRIBUCION_CAMPOS = {
+        ref: { max: 64, patron: /[^A-Za-z0-9._~-]/g },
+        utm_source: { max: 80, patron: null },
+        utm_medium: { max: 80, patron: null },
+        utm_campaign: { max: 80, patron: null },
+        utm_content: { max: 80, patron: null },
+        utm_term: { max: 80, patron: null }
+      };
+
+      function claveAtribucion() {
+        return 'gadu_atribucion:' + claveLanding();
+      }
+
+      function normalizarAtribucion(valor, campo) {
+        var config = ATRIBUCION_CAMPOS[campo];
+        var texto = String(valor == null ? '' : valor).trim();
+        if (!config || !texto) return '';
+        if (config.patron) texto = texto.replace(config.patron, '');
+        return texto.slice(0, config.max);
+      }
+
+      function atribucionGuardada() {
+        try {
+          var crudo = sessionStorage.getItem(claveAtribucion());
+          if (!crudo) return {};
+          var datos = JSON.parse(crudo);
+          if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+            sessionStorage.removeItem(claveAtribucion());
+            return {};
+          }
+          var limpio = {};
+          Object.keys(ATRIBUCION_CAMPOS).forEach(function (campo) {
+            var valor = normalizarAtribucion(datos[campo], campo);
+            if (valor) limpio[campo] = valor;
+          });
+          return limpio;
+        } catch (error) {
+          try { sessionStorage.removeItem(claveAtribucion()); } catch (e) { /* modo privado */ }
+          return {};
+        }
+      }
+
+      function capturarAtribucion() {
+        try {
+          var params = new URLSearchParams(location.search);
+          var datos = {};
+          Object.keys(ATRIBUCION_CAMPOS).forEach(function (campo) {
+            var valor = normalizarAtribucion(params.get(campo), campo);
+            if (valor) datos[campo] = valor;
+          });
+          if (Object.keys(datos).length) {
+            sessionStorage.setItem(claveAtribucion(), JSON.stringify(datos));
+            return datos;
+          }
+        } catch (error) { /* modo privado: se sigue sin atribución */ }
+        return atribucionGuardada();
       }
 
       function aplicarTemaLanding(tema, modo) {
@@ -1169,23 +1230,39 @@
         boton.textContent = 'Enviando…';
 
         try {
-          var respuesta = await fetchConTimeout(SUPABASE_URL + '/rest/v1/rpc/gadu_reserva_solicitud_v2', {
+          var cuerpoSolicitud = {
+            p_salon_id: SALON.salon_id,
+            p_profesional_id: profesionalId,
+            p_cliente_nombre: nombre,
+            p_cliente_telefono: telefono,
+            p_fecha: fecha,
+            p_hora: hora + ':00',
+            p_servicio_id: Number(servicio),
+            p_atribucion: capturarAtribucion()
+          };
+          var respuesta = await fetchConTimeout(SUPABASE_URL + '/rest/v1/rpc/gadu_reserva_solicitud_v3', {
             method: 'POST',
             headers: {
               'apikey': SUPABASE_KEY,
               'Authorization': 'Bearer ' + SUPABASE_KEY,
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-              p_salon_id: SALON.salon_id,
-              p_profesional_id: profesionalId,
-              p_cliente_nombre: nombre,
-              p_cliente_telefono: telefono,
-              p_fecha: fecha,
-              p_hora: hora + ':00',
-              p_servicio_id: Number(servicio)
-            })
+            body: JSON.stringify(cuerpoSolicitud)
           });
+          // Compatibilidad: si i126 todavía no está aplicada, la reserva sigue
+          // funcionando con v2 (sin atribución) en lugar de romperse.
+          if (respuesta.status === 404) {
+            delete cuerpoSolicitud.p_atribucion;
+            respuesta = await fetchConTimeout(SUPABASE_URL + '/rest/v1/rpc/gadu_reserva_solicitud_v2', {
+              method: 'POST',
+              headers: {
+                'apikey': SUPABASE_KEY,
+                'Authorization': 'Bearer ' + SUPABASE_KEY,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(cuerpoSolicitud)
+            });
+          }
           var datos = await respuesta.json().catch(function () { return null; });
           if (!respuesta.ok || !datos) {
             var detalle = datos && (datos.message || datos.details || datos.hint);
@@ -1274,6 +1351,8 @@
           document.documentElement.getAttribute('data-landing-tema'),
           document.documentElement.getAttribute('data-landing-modo')
         );
+        // P1 · capturar ref/UTM antes de cualquier navegación interna.
+        capturarAtribucion();
         var card = $('card');
         if (card) card.setAttribute('aria-busy', 'true');
         var hoy = fechaLocalISO();

@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Tramo T3 · Service Worker v30.
+ * Tramo T3 · Service Worker v31.
  *
  * Verifica el contrato del shell/caché:
- *   · CACHE = gadu-turnos-v30 (sin rastro de v29);
+ *   · CACHE = gadu-turnos-v31 (sin rastro de v30);
  *   · `admin.html` precargado en SHELL;
  *   · fallback offline honesto para /admin.html (nunca la landing `./`);
  *   · la caché de navegaciones no crece con URLs con query.
@@ -27,9 +27,9 @@ function listaShell() {
   return sw.slice(inicio, fin);
 }
 
-test('T3 · la caché sube a gadu-turnos-v30 y no queda v29', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v30';/);
-  assert.doesNotMatch(sw, /gadu-turnos-v29/);
+test('T3 · la caché sube a gadu-turnos-v31 y no queda v30', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v31';/);
+  assert.doesNotMatch(sw, /gadu-turnos-v30/);
 });
 
 test('T3 · admin.html entra en el precache del shell', () => {
@@ -37,11 +37,14 @@ test('T3 · admin.html entra en el precache del shell', () => {
   assert.match(shell, /'admin\.html'/);
   assert.match(shell, /'index\.html'/);
   assert.match(shell, /'reservar\.html'/);
+  assert.match(shell, /'portal\.html'/);
 });
 
 test('T3 · el fallback de /admin.html usa la copia de admin, no la landing', () => {
   assert.match(sw, /const RUTAS_OFFLINE = \{/);
   assert.match(sw, /'\/admin\.html': 'admin\.html'/);
+  assert.match(sw, /'\/reservar': 'reservar\.html'/);
+  assert.match(sw, /'\/portal\.html': 'portal\.html'/);
   assert.match(sw, /function rutaOffline\(pathname\)/);
   assert.match(sw, /caches\.match\(respaldoOffline\)/);
   // Ya no se devuelve `./` a ciegas para cualquier navegación.

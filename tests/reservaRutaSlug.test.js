@@ -22,9 +22,11 @@ const html = readFileSync(join(RAIZ, 'reservar.html'), 'utf8');
 const sw = readFileSync(join(RAIZ, 'sw.js'), 'utf8');
 const vercel = JSON.parse(readFileSync(join(RAIZ, 'vercel.json'), 'utf8'));
 
-test('vercel.json · reescribe /reservar/:slug a reservar.html', () => {
+test('vercel.json · reescribe /reservar y /reservar/:slug a reservar.html', () => {
   assert.ok(Array.isArray(vercel.rewrites), 'falta rewrites');
   const destinos = vercel.rewrites.map((r) => `${r.source} -> ${r.destination}`);
+  assert.ok(destinos.includes('/reservar -> /reservar.html'), destinos.join(' | '));
+  assert.ok(destinos.includes('/reservar/ -> /reservar.html'), destinos.join(' | '));
   assert.ok(destinos.includes('/reservar/:slug -> /reservar.html'), destinos.join(' | '));
   assert.ok(destinos.includes('/reservar/:slug/ -> /reservar.html'), destinos.join(' | '));
 });
@@ -49,11 +51,17 @@ test('reservar.html · assets absolutos para /reservar/<slug>', () => {
   assert.doesNotMatch(html, /href="index\.html"/);
 });
 
-test('sw.js · /reservar/<slug> cae al shell de reservas', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v30';/);
-  assert.doesNotMatch(sw, /gadu-turnos-v29/);
+test('sw.js · /reservar/<slug> y /reservar caen al shell de reservas', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v31';/);
+  assert.doesNotMatch(sw, /gadu-turnos-v30/);
   assert.ok(sw.includes('/^\\/reservar\\/[^/]+$/'), 'falta el prefijo /reservar/<slug>');
   assert.match(sw, /return 'reservar\.html';/);
+});
+
+test('sw.js · precachea portal.html y el shell base /reservar', () => {
+  assert.match(sw, /'portal\.html'/);
+  assert.match(sw, /'\/portal\.html': 'portal\.html'/);
+  assert.match(sw, /'\/reservar': 'reservar\.html'/);
 });
 
 test('sw.js · no cachea una entrada por slug', () => {
