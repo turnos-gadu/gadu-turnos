@@ -96,6 +96,15 @@ interface FilaCache extends FilaEntitlement {
   consultado_en: string | null;
 }
 
+/** Fila mínima de `salones` que usa el puente. */
+interface SalonFila {
+  id: string;
+  plan_id: string | null;
+  es_fundador: boolean | null;
+  /** i120 · negocio de GADU Control asociado (opcional, retrocompatible). */
+  control_negocio_id?: string | null;
+}
+
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -274,11 +283,16 @@ async function pedirEntitlement(opciones: {
   secreto: string;
   email: string;
   salonId: string;
+  controlNegocioId?: string | null;
 }): Promise<{ ok: true; datos: Record<string, unknown> } | { ok: false; saltado: string }> {
   const cuerpo = JSON.stringify({
     email: opciones.email,
     salon_id: opciones.salonId,
     origen: "turnos",
+    // i120 · solo viaja si el salón tiene un negocio de Control asociado.
+    ...(opciones.controlNegocioId
+      ? { control_negocio_id: opciones.controlNegocioId }
+      : {}),
   });
   const timestamp = String(Math.floor(Date.now() / 1000));
 
@@ -406,11 +420,34 @@ Deno.serve(async (req) => {
   const elegida =
     activas.find((m: Record<string, unknown>) => m.rol === "owner") || activas[0];
 
-  const { data: salon, error: salonError } = await admin
+  // i120 · seleccionar `control_negocio_id` si la columna existe; si la
+  // migración todavía no se aplicó, se reintenta sin ella (puente por email).
+  let salon: SalonFila | null = null;
+  let salonError: { message?: string | null; code?: string | null } | null = null;
+
+  const conControl = await admin
     .from("salones")
-    .select("id, plan_id, es_fundador")
+    .select("id, plan_id, es_fundador, control_negocio_id")
     .eq("id", elegida.salon_id as string)
     .maybeSingle();
+
+  if (
+    conControl.error &&
+    /control_negocio_id|42703|PGRST204|does not exist/i.test(
+      `${conControl.error.message ?? ""} ${conControl.error.code ?? ""}`,
+    )
+  ) {
+    const sinControl = await admin
+      .from("salones")
+      .select("id, plan_id, es_fundador")
+      .eq("id", elegida.salon_id as string)
+      .maybeSingle();
+    salon = (sinControl.data as SalonFila | null) ?? null;
+    salonError = sinControl.error ?? null;
+  } else {
+    salon = (conControl.data as SalonFila | null) ?? null;
+    salonError = conControl.error ?? null;
+  }
 
   if (salonError) {
     return json({ ok: false, pro: false, saltado: "sin_salon" }, 200, origen);
@@ -423,6 +460,15 @@ Deno.serve(async (req) => {
   if (salon.es_fundador === true) {
     return json({ ok: true, pro: true, actualizado: false, saltado: "fundador" }, 200, origen);
   }
+
+  // i120 · solo se envía si es un UUID válido; si no, el puente usa el email.
+  const controlNegocioCrudo =
+    typeof salon.control_negocio_id === "string"
+      ? salon.control_negocio_id.trim().toLowerCase()
+      : "";
+  const controlNegocioId = UUID.test(controlNegocioCrudo)
+    ? controlNegocioCrudo
+    : null;
 
   // La identidad con GADU Control se resuelve por email: el plan del salón es el
   // de la DUEÑA. Un staff/manager puede tener otra cuenta (o ninguna) en Control,
@@ -488,12 +534,31 @@ Deno.serve(async (req) => {
   }
 
   // 5 · Control.
-  const respuesta = await pedirEntitlement({
+  // Si el salón tiene `control_negocio_id` (i120) se envía; si Control lo
+  // rechaza por permisos (mapeo viejo o ajeno), se reintenta una vez por email.
+  let respuesta = await pedirEntitlement({
     url,
     secreto,
     email: user.email,
     salonId: salon.id,
+    controlNegocioId,
   });
+  let negocioIdRechazado = false;
+
+  if (controlNegocioId && respuesta.ok && respuesta.datos.ok === false) {
+    const detalle = `${texto(respuesta.datos.error) ?? ""} ${texto(respuesta.datos.motivo) ?? ""}`;
+    if (/negocio_no_autorizado|no_autorizado|sin_permiso/i.test(detalle)) {
+      negocioIdRechazado = true;
+      console.warn("[sync-gadu-pro] control_negocio_id rechazado; fallback por email");
+      respuesta = await pedirEntitlement({
+        url,
+        secreto,
+        email: user.email,
+        salonId: salon.id,
+        controlNegocioId: null,
+      });
+    }
+  }
 
   if (!respuesta.ok) {
     // Control caído, lento o sin SQL: caché intacta, sin degradar.
@@ -559,6 +624,6 @@ Deno.serve(async (req) => {
     valid_until: fila.valid_until,
     actualizado: escrito,
     cache: escrito ? "ok" : "error",
-    saltado: escrito ? null : "sin_sql",
+    saltado: negocioIdRechazado ? "negocio_id_rechazado" : (escrito ? null : "sin_sql"),
   }, 200, origen);
 });

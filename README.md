@@ -165,7 +165,7 @@ cobra y no comparte base ni sesión.
 
 1. Control expone `POST /api/gadu/entitlement-turnos`, autenticado servidor a servidor con
    `x-gadu-secret` + `x-gadu-timestamp` + `x-gadu-signature` (HMAC-SHA256), y resuelve el
-   **email verificado** contra su `auth.users`. Nunca se confía en `?origen=turnos` ni en
+   **email verificado** o el **negocio explícito** (`control_negocio_id`, si está configurado) contra su `auth.users`. Nunca se confía en `?origen=turnos` ni en
    emails por query string.
 2. La Edge Function **`sync-gadu-pro` v2** corre una vez por sesión de la dueña, consulta ese
    endpoint y **escribe la caché** con `service_role`.
@@ -178,8 +178,14 @@ cobra y no comparte base ni sesión.
   `false`). Apagado, el comportamiento es el de siempre; se enciende con un `update`, sin deploy.
 - **Sin escrituras de plan:** `sync-gadu-pro` v2 ya **no** toca `salones.plan_id` ni
   `suscripciones`; por eso una revocación de Control vence sola por `valid_until`.
+- **Mapeo opcional (`i120`):** [`i120`](supabase/sql/i120_gadu_control_negocio_id.sql) agrega
+  `salones.control_negocio_id` (nullable). Si está seteado, `sync-gadu-pro` envía
+  `control_negocio_id`; si es `NULL` —o la columna todavía no existe— sigue por email.
+  Un id ajeno se rechaza en Control y el edge reintenta una vez por email
+  (`saltado:"negocio_id_rechazado"`).
 - **SQL:** [`i115`](supabase/sql/i115_gadu_entitlement_control.sql) (tabla + flag +
-  `mi_entitlement_control` + `gadu_es_pro`).
+  `mi_entitlement_control` + `gadu_es_pro`) + `i116` (cupo/ownership) + `i117`
+  (disponibilidad) + `i118` (diagnóstico) + `i119` (plan efectivo admin) + `i120` (mapeo).
 - **Secrets (solo Edge Functions):** `GADU_CONTROL_ENTITLEMENT_URL`
   (`https://gaducontrol.vercel.app/api/gadu/entitlement-turnos`) + `GADU_INTERNAL_SECRET`
   (mismo valor que en Control, ≥ 24 caracteres).
@@ -200,7 +206,7 @@ cobra y no comparte base ni sesión.
   (incluye Pro de Control); al aprobar una solicitud, la ficha y el turno quedan a nombre de
   la clienta o `NULL` (nunca del aprobador) y se vinculan después por teléfono.
 
-> Orden de aplicación en el SQL Editor: **i115 → i116 → i117** (idempotentes; no destructivas).
+> Orden de aplicación en el SQL Editor: **i115 → i116 → i117 → i118 → i119 → i120** (idempotentes; no destructivas).
 
 ---
 
