@@ -366,6 +366,8 @@
       var SLOTS_REQUEST = 0;
       var DIAS_VISIBLES = 10;
       var DIAS_REQUEST = 0;
+      // I121 · si la RPC de rango no está aplicada, se cae al camino por día.
+      var RANGO_DISPONIBLE = true;
 
       function profesionalPorId(id) {
         for (var i = 0; i < PROFESIONALES.length; i++) {
@@ -607,6 +609,47 @@
         return null;
       }
 
+      // I121 · 10 días en una sola llamada. Si la RPC todavía no está aplicada,
+      // `pintarDias` cae al Promise.all de siempre.
+      async function pedirDisponibilidadRango(desde, servicio, profesionalId, dias) {
+        var respuesta = await fetchConTimeout(SUPABASE_URL + '/rest/v1/rpc/gadu_reserva_disponibilidad_rango', {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            p_salon_id: SALON.salon_id,
+            p_profesional_id: profesionalId,
+            p_servicio_id: Number(servicio),
+            p_desde: desde,
+            p_dias: Number(dias) || DIAS_VISIBLES
+          })
+        });
+        var datos = await respuesta.json().catch(function () { return null; });
+        if (!respuesta.ok) {
+          var error = new Error((datos && (datos.message || datos.details)) || 'disponibilidad_rango_fallida');
+          error.status = respuesta.status;
+          error.datos = datos;
+          throw error;
+        }
+        if (!datos || !Array.isArray(datos.dias)) {
+          throw new Error('disponibilidad_rango_invalida');
+        }
+        return datos.dias;
+      }
+
+      function rangoNoDisponible(error) {
+        if (!error) return false;
+        if (error.status === 404) return true;
+        var datos = error.datos || {};
+        var codigo = String(datos.code || '');
+        var mensaje = String(datos.message || datos.details || error.message || '');
+        return codigo === 'PGRST202' ||
+          /function .*does not exist|no existe la funci[oó]n|could not find the function/i.test(mensaje);
+      }
+
       async function pintarDias() {
         var cont = $('dias-chips');
         var estado = $('dias-estado');
@@ -621,11 +664,34 @@
         var fechas = [];
         for (var i = 0; i < DIAS_VISIBLES; i++) fechas.push(sumarDias(hoy, i));
 
-        var resultados = await Promise.all(fechas.map(function (fecha) {
-          return pedirDisponibilidad(fecha, servicio, profesionalId)
-            .catch(function () { return null; });
-        }));
+        var resultados = null;
+        if (RANGO_DISPONIBLE) {
+          try {
+            var diasRango = await pedirDisponibilidadRango(hoy, servicio, profesionalId, DIAS_VISIBLES);
+            if (diasRango.length === fechas.length) {
+              resultados = diasRango.map(function (dia) {
+                if (!dia || dia.ok === false) return null;
+                return {
+                  slots: Array.isArray(dia.slots) ? dia.slots : [],
+                  configurado: !!dia.configurado,
+                  cerrado: !!dia.cerrado
+                };
+              });
+            }
+          } catch (error) {
+            // Si la función no existe (404/PGRST202), no se reintenta en la sesión.
+            if (rangoNoDisponible(error)) RANGO_DISPONIBLE = false;
+          }
+        }
         if (token !== DIAS_REQUEST) return;
+
+        if (!resultados) {
+          resultados = await Promise.all(fechas.map(function (fecha) {
+            return pedirDisponibilidad(fecha, servicio, profesionalId)
+              .catch(function () { return null; });
+          }));
+          if (token !== DIAS_REQUEST) return;
+        }
 
         cont.textContent = '';
         if (estado) { estado.textContent = ''; estado.classList.add('oculto'); }
