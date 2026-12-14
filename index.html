@@ -7226,6 +7226,8 @@
             
             // P2: la app ya no arranca al abrir IndexedDB. Solo se resuelve `dbReady`.
             // IndexedDB se conserva para el respaldo local y la migración.
+            function $(id) { return document.getElementById(id); }
+
             const dbReady = new Promise(function(resolve) {
                 request.onsuccess = function(event) {
                     db = event.target.result;
