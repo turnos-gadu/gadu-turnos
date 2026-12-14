@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soporte · GADU Turnos</title>
+<style>
+    :root { --ink:#172033; --soft:#5b6475; --line:#e4e7ee; --surface:#fff; --gold:#b08a4f; --bg:#f5f2ec; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; display:grid; place-items:center; padding:24px; }
+    main { width:min(620px,100%); background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:26px; box-shadow:0 16px 40px rgba(20,30,50,.08); }
+    h1 { margin:0 0 6px; font-size:24px; }
+    p { color:var(--soft); line-height:1.5; }
+    .badge { display:inline-block; padding:5px 10px; border-radius:999px; background:#f1eadf; color:#6d5124; font-weight:700; font-size:12px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0; }
+    .dato { border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .dato span { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin-bottom:4px; }
+    .dato strong { font-size:15px; }
+    .reloj { margin:18px 0; padding:14px; border-radius:12px; background:#0f1b33; color:#fff; font-size:20px; font-weight:800; text-align:center; letter-spacing:.04em; }
+    button { width:100%; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; min-height:44px; font-weight:700; cursor:pointer; }
+    button:hover { border-color:var(--gold); }
+    .nota { font-size:12px; color:var(--soft); }
+    .error { border:1px solid #e7b8b8; background:#fff4f4; color:#922; border-radius:10px; padding:12px; }
+    .oculto { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+    <span class="badge">Sesión de soporte · 15 min</span>
+    <h1 id="titulo">Validando acceso…</h1>
+    <p id="mensaje">Estamos comprobando la sesión temporal.</p>
+
+    <div id="contenido" class="oculto">
+        <div class="grid">
+            <div class="dato"><span>Salón</span><strong id="salon">—</strong></div>
+            <div class="dato"><span>Alcance</span><strong id="scope">—</strong></div>
+            <div class="dato"><span>Motivo</span><strong id="motivo">—</strong></div>
+            <div class="dato"><span>Sesión</span><strong id="sesion">—</strong></div>
+        </div>
+        <div class="reloj" id="reloj" role="timer" aria-live="polite">15:00</div>
+        <div class="grid">
+            <div class="dato"><span>Turnos</span><strong id="total-turnos">—</strong></div>
+            <div class="dato"><span>Clientas</span><strong id="total-clientes">—</strong></div>
+            <div class="dato"><span>Servicios</span><strong id="total-servicios">—</strong></div>
+            <div class="dato"><span>Modo</span><strong>Solo lectura / acotado</strong></div>
+        </div>
+        <p class="nota">Esta consola no muestra balance, gastos, deudas, planes ni cobros. Al vencer, el acceso se cierra solo.</p>
+        <button type="button" id="cerrar">Cerrar sesión de soporte</button>
+    </div>
+
+    <div id="error" class="error oculto" role="alert"></div>
+</main>
+<script>
+(function () {
+    "use strict";
+
+    var SUPABASE_URL = "https://wppleywdprvdlbajeubl.supabase.co";
+    var PUBLISHABLE_KEY = "sb_publishable_Y32sTccT1KPn_rKSgCzpOw_1F3RZvK1";
+    var token = "";
+    var expiraEn = 0;
+    var intervalo = null;
+    var vigilancia = null;
+
+    function $(id) { return document.getElementById(id); }
+    function mostrarError(texto) {
+        $("mensaje").classList.add("oculto");
+        $("contenido").classList.add("oculto");
+        $("error").textContent = texto;
+        $("error").classList.remove("oculto");
+        $("titulo").textContent = "No se pudo abrir soporte";
+    }
+
+    function leerHash() {
+        try {
+            var params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+            var valor = params.get("t") || "";
+            var url = new URL(window.location.href);
+            url.hash = "";
+            history.replaceState(null, "", url.pathname + url.search);
+            return valor;
+        } catch (error) { return ""; }
+    }
+
+    async function llamar(body) {
+        var res = await fetch(SUPABASE_URL + "/functions/v1/support-session", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": PUBLISHABLE_KEY,
+                "Authorization": "Bearer " + PUBLISHABLE_KEY
+            },
+            body: JSON.stringify(body)
+        });
+        var data = null;
+        try { data = await res.json(); } catch (error) { data = null; }
+        if (!res.ok || !data || data.error) {
+            throw new Error((data && data.error) || "sesion_invalida");
+        }
+        return data;
+    }
+
+    function pintarReloj() {
+        var restante = Math.max(0, expiraEn - Date.now());
+        var seg = Math.ceil(restante / 1000);
+        var min = Math.floor(seg / 60);
+        var s = seg % 60;
+        $("reloj").textContent = String(min).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        if (restante <= 0) {
+            clearInterval(intervalo);
+            if (vigilancia) clearInterval(vigilancia);
+            $("contenido").classList.add("oculto");
+            mostrarError("La sesión de soporte venció. Pedí una nueva solicitud.");
+        }
+    }
+
+    async function vigilar() {
+        if (!token) return;
+        try {
+            var data = await llamar({ accion: "datos", token: token });
+            if (data.expira_en) expiraEn = new Date(data.expira_en).getTime();
+        } catch (error) {
+            if (vigilancia) clearInterval(vigilancia);
+            if (intervalo) clearInterval(intervalo);
+            $("contenido").classList.add("oculto");
+            mostrarError("La dueña revocó la sesión o venció. Pedí una nueva solicitud.");
+        }
+    }
+
+    async function iniciar() {
+        token = leerHash();
+        if (!token) { mostrarError("Falta el token de la sesión de soporte."); return; }
+        try {
+            var data = await llamar({ accion: "datos", token: token });
+            expiraEn = new Date(data.expira_en).getTime();
+            if (!Number.isFinite(expiraEn) || expiraEn <= Date.now()) {
+                mostrarError("La sesión de soporte venció.");
+                return;
+            }
+            $("titulo").textContent = "Soporte en " + (data.salon || "el salón");
+            $("mensaje").classList.add("oculto");
+            $("contenido").classList.remove("oculto");
+            $("salon").textContent = data.salon || "—";
+            $("scope").textContent = data.scope === "write_acotado" ? "Cambios acotados" : "Solo lectura";
+            $("motivo").textContent = data.motivo || "—";
+            $("sesion").textContent = String(data.session_id || "").slice(0, 8);
+            $("total-turnos").textContent = String((data.resumen && data.resumen.turnos) || 0);
+            $("total-clientes").textContent = String((data.resumen && data.resumen.clientes) || 0);
+            $("total-servicios").textContent = String((data.resumen && data.resumen.servicios) || 0);
+            pintarReloj();
+            intervalo = setInterval(pintarReloj, 1000);
+            vigilancia = setInterval(vigilar, 10000);
+        } catch (error) {
+            mostrarError("La sesión no es válida o ya venció.");
+        }
+    }
+
+    $("cerrar").addEventListener("click", async function () {
+        if (intervalo) clearInterval(intervalo);
+        if (vigilancia) clearInterval(vigilancia);
+        try { await llamar({ accion: "cerrar", token: token }); } catch (error) { /* el servidor la cierra por TTL */ }
+        token = "";
+        $("contenido").classList.add("oculto");
+        $("titulo").textContent = "Sesión cerrada";
+        $("mensaje").textContent = "La sesión de soporte terminó.";
+        $("mensaje").classList.remove("oculto");
+    });
+
+    iniciar();
+})();
+</script>
+</body>
+</html>

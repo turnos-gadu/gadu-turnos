@@ -3474,7 +3474,7 @@
 
         async function impersonarUsuario(u, boton) {
             mostrarSeccion('soporte');
-            toast('El acceso de soporte se gestiona desde Solicitudes/Códigos. La sesión temporal se habilita en el próximo tramo.', 'error');
+            toast('El acceso de soporte se gestiona desde Solicitudes/Códigos. Abrí una solicitud aprobada para iniciar la sesión de 15 minutos.', 'error');
         }
         // â”€â”€ I50 · alertas de seguridad â”€â”€
         var alertasCache = { fallidos_1h: 0, fallidos_24h: 0, ips: 0, ultimo: null };
@@ -4442,6 +4442,24 @@
 
         // ── I129 · accesos de soporte (solo lectura por defecto) ─────────
         var soporteAdminCargando = false;
+        var soporteSesionTimer = null;
+
+        function iniciarContadorSoporte(expiraEn) {
+            var fin = new Date(expiraEn).getTime();
+            if (!Number.isFinite(fin)) return;
+            if (soporteSesionTimer) clearInterval(soporteSesionTimer);
+            soporteSesionTimer = setInterval(function () {
+                var restante = Math.max(0, fin - Date.now());
+                var seg = Math.ceil(restante / 1000);
+                var min = Math.floor(seg / 60);
+                var s = seg % 60;
+                var estado = $('soporte-admin-estado');
+                if (estado) estado.textContent = seg > 0
+                    ? 'Sesión activa · quedan ' + String(min).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+                    : 'La sesión de soporte venció.';
+                if (seg <= 0) { clearInterval(soporteSesionTimer); soporteSesionTimer = null; }
+            }, 1000);
+        }
 
         function soporteAdminFecha(valor) {
             if (!valor) return '—';
@@ -4477,7 +4495,28 @@
             if (!cont) return;
             cont.textContent = '';
             var solicitudes = (datos && datos.solicitudes) || [];
+            var aprobadas = (datos && datos.aprobadas) || [];
             var codigos = (datos && datos.codigos) || [];
+
+            aprobadas.forEach(function (r) {
+                var caja = document.createElement('div');
+                caja.className = 'panel';
+                caja.style.margin = '8px 0';
+                var titulo = document.createElement('strong');
+                titulo.textContent = (r.salon || 'Salón') + ' · aprobada';
+                var detalle = document.createElement('p');
+                detalle.className = 'vacio';
+                detalle.textContent = (r.motivo || '') + ' · ' + (r.scope === 'write_acotado' ? 'cambios acotados' : 'solo lectura') + ' · vence ' + soporteAdminFecha(r.expira_en);
+                var acciones = document.createElement('div');
+                acciones.className = 'toolbar';
+                acciones.appendChild(soporteAdminBoton('Abrir sesión 15 min', 'btn btn-primario', function () {
+                    iniciarSesionSoporte(r.id);
+                }));
+                caja.appendChild(titulo);
+                caja.appendChild(detalle);
+                caja.appendChild(acciones);
+                cont.appendChild(caja);
+            });
 
             solicitudes.forEach(function (r) {
                 var caja = document.createElement('div');
@@ -4512,7 +4551,7 @@
                 cont.appendChild(caja);
             });
 
-            if (!solicitudes.length && !codigos.length) {
+            if (!solicitudes.length && !aprobadas.length && !codigos.length) {
                 var vacio = document.createElement('p');
                 vacio.className = 'vacio';
                 vacio.textContent = 'No hay solicitudes ni códigos vigentes.';
@@ -4524,9 +4563,17 @@
             if (soporteAdminCargando) return;
             soporteAdminCargando = true;
             try {
-                var res = await supabase.rpc('soporte_pendientes');
-                if (res.error) throw res.error;
-                pintarSoporteAdmin(res.data || {});
+                var resultados = await Promise.all([
+                    supabase.rpc('soporte_pendientes'),
+                    supabase.rpc('soporte_aprobadas')
+                ]);
+                if (resultados[0].error) throw resultados[0].error;
+                if (resultados[1].error) throw resultados[1].error;
+                pintarSoporteAdmin({
+                    solicitudes: (resultados[0].data && resultados[0].data.solicitudes) || [],
+                    codigos: (resultados[0].data && resultados[0].data.codigos) || [],
+                    aprobadas: (resultados[1].data && resultados[1].data.solicitudes) || []
+                });
             } catch (error) {
                 console.warn('soporte pendientes:', error);
                 if ($('soporte-admin-estado')) $('soporte-admin-estado').textContent = soporteAdminMensaje(error);
@@ -4554,8 +4601,41 @@
             }
         }
 
-        async function redimirCodigoSoporte() {
-            var codigo = String(($('soporte-codigo-input') && $('soporte-codigo-input').value) || '').replace(/\D/g, '');
+        async function iniciarSesionSoporte(solicitudId) {
+            var estado = $('soporte-admin-estado');
+            if (estado) estado.textContent = 'Abriendo sesión de 15 minutos…';
+            try {
+                var res = await supabase.functions.invoke('support-session', {
+                    body: { accion: 'iniciar', solicitud_id: solicitudId }
+                });
+                if (res.error) throw res.error;
+                if (!res.data || !res.data.token) throw new Error('sin_token');
+                var url = new URL('soporte.html', window.location.href);
+                url.hash = 't=' + encodeURIComponent(res.data.token);
+                var ventana = window.open(url.href, '_blank', 'noopener,noreferrer');
+                if (!ventana) {
+                    // Evita dejar una sesión activa si el navegador bloqueó la pestaña.
+                    try {
+                        await supabase.functions.invoke('support-session', {
+                            body: { accion: 'cerrar', token: res.data.token }
+                        });
+                    } catch (error) { /* vence por TTL */ }
+                    throw new Error('popup_bloqueado');
+                }
+                if (estado) estado.textContent = 'Sesión abierta · vence ' + soporteAdminFecha(res.data.expira_en);
+                iniciarContadorSoporte(res.data.expira_en);
+                await cargarSoporteAdmin();
+            } catch (error) {
+                var codigo = String((error && (error.message || error.error)) || '');
+                if (estado) estado.textContent = /popup_bloqueado/.test(codigo)
+                    ? 'Permití ventanas emergentes para abrir la consola de soporte.'
+                    : /solicitud_no_vigente/.test(codigo)
+                        ? 'La solicitud venció o ya tiene una sesión activa.'
+                        : 'No se pudo abrir la sesión. Revisá que la Edge support-session esté desplegada.';
+            }
+        }
+
+        async function redimirCodigoSoporte() {            var codigo = String(($('soporte-codigo-input') && $('soporte-codigo-input').value) || '').replace(/\D/g, '');
             var motivo = String(($('soporte-admin-motivo') && $('soporte-admin-motivo').value) || '').trim();
             var estado = $('soporte-admin-estado');
             if (/^[0-9]{6}$/.test(codigo) === false) {
@@ -5796,7 +5876,7 @@
 
         async function pedirImpersonacion(s) {
             mostrarSeccion('soporte');
-            toast('El acceso de soporte se gestiona desde Solicitudes/Códigos. La sesión temporal se habilita en el próximo tramo.', 'error');
+            toast('El acceso de soporte se gestiona desde Solicitudes/Códigos. Abrí una solicitud aprobada para iniciar la sesión de 15 minutos.', 'error');
         }
         // â”€â”€ anuncios â”€â”€
         async function cargarAnuncios() {

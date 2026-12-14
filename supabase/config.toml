@@ -1,0 +1,8 @@
+project_id = "wppleywdprvdlbajeubl"
+
+# La consola de soporte no tiene sesión de Supabase Auth: usa un token opaco
+# de 15 min. Por eso el gateway no debe exigir JWT; la Edge valida:
+#   · iniciar → JWT del SuperAdmin + AAL2 + super_admins;
+#   · datos/accion/cerrar → token opaco vigente.
+[functions.support-session]
+verify_jwt = false

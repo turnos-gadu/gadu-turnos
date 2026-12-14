@@ -5494,6 +5494,8 @@
         }
         .export-btn:hover { background: var(--blush-2) !important; }
         body.vault-bloqueado [data-finanzas] { display: none !important; }
+        body.modo-soporte [data-finanzas],
+        body.modo-soporte .nav-item[data-section="finanzas"] { display: none !important; }
         .finanzas-lock {
             display: flex; align-items: center; justify-content: space-between;
             gap: 14px; flex-wrap: wrap; margin: 14px 0; padding: 16px;
@@ -6360,6 +6362,7 @@
                         <p class="setting-note" id="soporte-codigo-expira" style="margin:4px 0 0"></p>
                     </div>
                     <div id="soporte-lista" style="margin-top:14px"></div>
+                    <div id="soporte-sesiones" style="margin-top:14px"></div>
                 </div>
 
                 <div>
@@ -8006,13 +8009,43 @@
                 }
             }
 
+            function pintarSesionesSoporte(datos) {
+                var cont = $('soporte-sesiones');
+                if (!cont) return;
+                cont.textContent = '';
+                var sesiones = (datos && datos.sesiones) || [];
+                if (!sesiones.length) return;
+                var titulo = document.createElement('p');
+                titulo.className = 'setting-label';
+                titulo.textContent = 'Sesiones de soporte activas';
+                cont.appendChild(titulo);
+                sesiones.forEach(function (s) {
+                    var caja = document.createElement('div');
+                    caja.className = 'setting-row';
+                    var info = document.createElement('div');
+                    var motivo = document.createElement('p');
+                    motivo.className = 'setting-note';
+                    motivo.textContent = (s.motivo || '') + ' · ' + (s.scope === 'write_acotado' ? 'cambios acotados' : 'solo lectura') + ' · vence ' + soporteFecha(s.expira_en);
+                    info.appendChild(motivo);
+                    caja.appendChild(info);
+                    caja.appendChild(soporteBoton('Revocar sesión', 'btn btn-sm btn-peligro', function () {
+                        revocarSesionSoporte(s.id);
+                    }));
+                    cont.appendChild(caja);
+                });
+            }
+
             async function cargarSoporte() {
                 if (!supabase || !contexto.salonId || contexto.rol !== 'owner' || soporteCargando) return;
                 soporteCargando = true;
                 try {
-                    var res = await supabase.rpc('soporte_mis_solicitudes', { p_salon_id: contexto.salonId });
-                    if (res.error) throw res.error;
-                    pintarSoporte(res.data || {});
+                    var resultados = await Promise.all([
+                        supabase.rpc('soporte_mis_solicitudes', { p_salon_id: contexto.salonId }),
+                        supabase.rpc('soporte_sesiones_activas', { p_salon_id: contexto.salonId })
+                    ]);
+                    if (resultados[0].error) throw resultados[0].error;
+                    pintarSoporte(resultados[0].data || {});
+                    pintarSesionesSoporte(resultados[1].error ? {} : (resultados[1].data || {}));
                 } catch (error) {
                     var estado = $('soporte-estado');
                     if (estado) estado.textContent = soporteMensaje(error);
@@ -8091,11 +8124,28 @@
                 }
             }
 
+            async function revocarSesionSoporte(id) {
+                if (!window.confirm('¿Cerrar ahora la sesión de soporte activa?')) return;
+                try {
+                    var res = await supabase.rpc('soporte_revocar_sesion', { p_session_id: id });
+                    if (res.error) throw res.error;
+                    var estado = $('soporte-estado');
+                    if (estado) estado.textContent = 'Sesión de soporte revocada.';
+                    await cargarSoporte();
+                } catch (error) {
+                    var estado2 = $('soporte-estado');
+                    if (estado2) estado2.textContent = soporteMensaje(error);
+                }
+            }
+
             (function conectarSoporte() {
                 var solicitar = $('soporte-solicitar');
                 if (solicitar) solicitar.addEventListener('click', solicitarSoporte);
                 var generar = $('soporte-generar-codigo');
                 if (generar) generar.addEventListener('click', generarCodigoSoporte);
+                setInterval(function () {
+                    if (contexto.rol === 'owner' && !document.hidden) cargarSoporte();
+                }, 30000);
             })();
 
             function pintarEsqueleto(contenedor, filas) {
@@ -10772,7 +10822,7 @@
             // Se conserva la función (siempre false) para no tocar los call sites
             // de los formularios de turno y de cliente.
             function bloqueoSoporte() {
-                return false;
+                return soporteActivo;
             }
 
             // I95 · Banner de anuncios del SuperAdmin.
