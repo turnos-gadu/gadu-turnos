@@ -5493,9 +5493,31 @@
             color: var(--ink);
         }
         .export-btn:hover { background: var(--blush-2) !important; }
+        body.vault-bloqueado [data-finanzas] { display: none !important; }
+        .finanzas-lock {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 14px; flex-wrap: wrap; margin: 14px 0; padding: 16px;
+            border: 1px solid var(--line); border-radius: 14px;
+            background: linear-gradient(135deg, rgba(176,138,79,.10), rgba(18,30,60,.04));
+        }
+        .finanzas-lock strong { display: block; margin-bottom: 2px; }
+        .finanzas-lock p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+        body:not(.vault-bloqueado) .finanzas-lock { display: none; }
+        .vault-modal { width: min(420px, calc(100vw - 32px)); }
+        .vault-pin {
+            width: 100%; min-height: 56px; text-align: center;
+            font-size: 30px; letter-spacing: 12px; font-variant-numeric: tabular-nums;
+            border: 1px solid var(--line); border-radius: 12px;
+            background: var(--surface); color: var(--ink); padding: 8px 12px;
+        }
+        .vault-pin:focus { outline: 2px solid rgba(176,138,79,.45); outline-offset: 1px; }
+        .vault-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .vault-acciones .btn { flex: 1 1 130px; }
+        .vault-nota { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+        #vault-error { margin: 8px 0 0; }
     </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen vault-bloqueado">
     <!-- I97 · telón opaco: el primer paint nunca muestra login ni app -->
     <div id="pantalla-carga" role="status" aria-live="polite" aria-label="Cargando GADU Turnos">
         <img class="gadu-logo gadu-logo-light gadu-splash-logo" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="230" height="115" decoding="async">
@@ -5881,18 +5903,18 @@
                 <h3 class="dash-title" id="inicio-mes">Este mes</h3>
 
                 <div class="dash-kpis">
-                    <div class="fin-card">
+                    <div class="fin-card" data-finanzas>
                         <span class="fin-label">Ingresos</span>
                         <strong class="fin-value" id="ini-ingresos">$ 0</strong>
                         <span class="fin-hint" id="ini-desglose">Turnos realizados</span>
                         <span class="fin-hint fin-hint-suave" id="ini-proyeccion"></span>
                     </div>
-                    <div class="fin-card">
+                    <div class="fin-card" data-finanzas>
                         <span class="fin-label">Gastos</span>
                         <strong class="fin-value fin-value-gastos" id="ini-gastos">$ 0</strong>
                         <span class="fin-hint" id="ini-gastos-hint">Del mes</span>
                     </div>
-                    <div class="fin-card">
+                    <div class="fin-card" data-finanzas>
                         <span class="fin-label">Ganancia neta</span>
                         <strong class="fin-value" id="ini-balance">$ 0</strong>
                         <span class="fin-hint">Ingresos menos gastos</span>
@@ -5907,11 +5929,21 @@
                         <strong class="fin-value" id="ini-cancelados">0</strong>
                         <span class="fin-hint">Turnos cancelados</span>
                     </div>
-                    <div class="fin-card">
+                    <div class="fin-card" data-finanzas>
                         <span class="fin-label">Deuda pendiente</span>
                         <strong class="fin-value fin-value-gastos" id="ini-deuda">$ 0</strong>
                         <span class="fin-hint" id="ini-deuda-hint">Sin deudas</span>
                     </div>
+                </div>
+
+                <div id="finanzas-lock" class="finanzas-lock">
+                    <div>
+                        <strong><i class="fas fa-lock mr-2" aria-hidden="true"></i>Finanzas protegidas</strong>
+                        <p>Ingresá tu PIN de 4 dígitos para ver ingresos, gastos y deudas.</p>
+                    </div>
+                    <button type="button" id="finanzas-lock-btn" class="btn-secondary px-3 py-2 rounded-lg text-sm font-medium">
+                        Desbloquear finanzas
+                    </button>
                 </div>
 
                 <div class="dash-acciones">
@@ -5920,7 +5952,7 @@
                     </button>
                 </div>
 
-                <div class="dash-panel">
+                <div class="dash-panel" data-finanzas>
                     <h3 class="dash-title">Evolución de ingresos y gastos</h3>
                     <div class="barras-leyenda">
                         <span><i class="ingreso"></i>Ingresos</span>
@@ -5930,7 +5962,7 @@
                 </div>
 
                 <div class="dash-cols">
-                    <div class="dash-panel">
+                    <div class="dash-panel" data-finanzas>
                         <h3 class="dash-title">Servicios del mes</h3>
                         <div class="dona-wrap">
                             <div class="dona" id="dash-dona" role="img" aria-label="Distribución de ingresos por servicio"></div>
@@ -5943,7 +5975,7 @@
                     </div>
                 </div>
 
-                <div class="dash-panel">
+                <div class="dash-panel" data-finanzas>
                     <h3 class="dash-title">Gastos por categoría</h3>
                     <p class="dona-nota">No incluye pagos de deudas.</p>
                     <div class="dona-wrap">
@@ -5967,7 +5999,7 @@
         </section>
 
         <!-- Finanzas (caja) -->
-        <section class="section hidden" data-section="finanzas">
+        <section class="section hidden" data-section="finanzas" data-finanzas>
             <div class="dash">
                 <div class="dash-mesbar">
                     <button type="button" id="fin-prev" class="icon-btn" aria-label="Período anterior">
@@ -7321,7 +7353,9 @@
                 miembros: { list: apiLista('miembros_salon', 'creado_en') }
             };
 
-            const CLAVES = ['turnos', 'clientes', 'servicios', 'gastos', 'deudas', 'pagos_deudas', 'miembros'];
+            const CLAVES_FINANZAS = ['gastos', 'deudas', 'pagos_deudas'];
+            const CLAVES_BASE = ['turnos', 'clientes', 'servicios', 'miembros'];
+            const CLAVES = CLAVES_BASE.concat(CLAVES_FINANZAS);
 
             // I39 · contexto multi-tenant. Vive SOLO en memoria (nunca en localStorage).
             const contexto = { salonId: null, rol: null, userId: null, email: null, nombreSalon: '', logoUrl: '', telefono: '', instagram: '', descripcion: '', rubro: '', bio: '', fotoPortadaUrl: '', slug: '', publicado: false, direccion: '', landingTema: 'libreta', landingModo: 'dia', senaActiva: false, senaMonto: 0, senaInstrucciones: '', esFundador: false };
@@ -7587,6 +7621,8 @@
                 if (panelMiembros) panelMiembros.classList.toggle('hidden', staff);
                 const panelDeudas = document.getElementById('panel-deudas');
                 if (panelDeudas) panelDeudas.classList.toggle('hidden', staff);
+                const finanzasLock = document.getElementById('finanzas-lock');
+                if (finanzasLock) finanzasLock.classList.toggle('hidden', staff);
                 const bloqueStaff = document.getElementById('staff-bloque');
                 if (bloqueStaff) bloqueStaff.classList.toggle('hidden', staff);
                 const panelMiSalon = document.getElementById('panel-mi-salon');
@@ -7602,7 +7638,7 @@
 
             async function cargarTodo() {
                 if (!supabase) return;
-                await Promise.allSettled(CLAVES.map(async function(clave) {
+                await Promise.allSettled(CLAVES_BASE.map(async function(clave) {
                     store.cargando[clave] = true;
                     try {
                         store[clave] = await api[clave].list();
@@ -7615,7 +7651,228 @@
                     }
                 }));
                 pintarSecciones();
+                await inicializarVaultFinanzas();
             }
+
+            // ── I128 · bóveda de Finanzas (PIN de 4 dígitos) ───────────────
+            var vaultDesbloqueada = false;
+            var vaultEstado = { configurada: false, activa: false, consultado: false };
+            var vaultTimer = null;
+            var vaultExpiraEn = 0;
+            var vaultDestinoPendiente = false;
+            var VAULT_TTL_MS = 5 * 60 * 1000;
+
+            function vaultErrorTexto(error) {
+                var t = String((error && (error.message || error.error_description)) || '');
+                if (/vault_bloqueada/i.test(t)) return 'Bóveda bloqueada por 15 minutos tras varios intentos.';
+                if (/pin_invalido_formato/i.test(t)) return 'El PIN tiene que tener exactamente 4 dígitos.';
+                if (/pin_invalido|pin_actual_invalido/i.test(t)) return 'PIN incorrecto.';
+                if (/vault_no_configurada/i.test(t)) return 'Todavía no configuraste tu PIN.';
+                if (/sin_sesion/i.test(t)) return 'Tu sesión venció. Volvé a ingresar.';
+                if (/sin_permisos/i.test(t)) return 'Solo la dueña puede abrir Finanzas.';
+                return 'No pudimos validar el PIN. Probá de nuevo.';
+            }
+
+            function aplicarBloqueoFinanzas() {
+                vaultDesbloqueada = false;
+                vaultEstado.activa = false;
+                document.body.classList.add('vault-bloqueado');
+                if (vaultTimer) { clearInterval(vaultTimer); vaultTimer = null; }
+                CLAVES_FINANZAS.forEach(function (clave) {
+                    if (Array.isArray(store[clave])) store[clave] = [];
+                    if (store.cargado) store.cargado[clave] = false;
+                });
+            }
+
+            async function cargarFinanzasDatos() {
+                if (!vaultDesbloqueada || !contexto.salonId) return;
+                for (var i = 0; i < CLAVES_FINANZAS.length; i++) {
+                    var clave = CLAVES_FINANZAS[i];
+                    store.cargando[clave] = true;
+                    try {
+                        store[clave] = await api[clave].list();
+                        store.cargado[clave] = true;
+                    } catch (error) {
+                        console.warn('Finanzas protegidas:', clave, error && error.message);
+                        store[clave] = [];
+                        store.cargado[clave] = false;
+                    } finally {
+                        store.cargando[clave] = false;
+                    }
+                }
+                pintarSecciones();
+                refrescarPaneles();
+            }
+
+            function vaultIniciarTimer(expiraEn) {
+                var fecha = expiraEn ? new Date(expiraEn).getTime() : NaN;
+                vaultExpiraEn = Number.isFinite(fecha) ? fecha : (Date.now() + VAULT_TTL_MS);
+                if (vaultTimer) clearInterval(vaultTimer);
+                // La sesión de bóveda del servidor no se desliza: se bloquea a
+                // su vencimiento absoluto para no dejar la UI abierta sin RLS.
+                vaultTimer = setInterval(function () {
+                    if (!vaultDesbloqueada) return;
+                    if (Date.now() >= vaultExpiraEn) bloquearVaultFinanzas(false);
+                }, 5000);
+            }
+
+            async function bloquearVaultFinanzas(silencioso) {
+                if (!vaultDesbloqueada) {
+                    aplicarBloqueoFinanzas();
+                    return;
+                }
+                aplicarBloqueoFinanzas();
+                try {
+                    if (supabase && contexto.salonId) {
+                        await supabase.rpc('vault_bloquear', { p_salon_id: contexto.salonId });
+                    }
+                } catch (error) { /* la sesión vence igual por TTL del servidor */ }
+                if (seccionActual === 'finanzas') mostrarSeccion('inicio');
+                if (!silencioso && !document.hidden) abrirVaultFinanzas();
+            }
+
+            function vaultResetLocal() {
+                vaultDesbloqueada = false;
+                vaultEstado = { configurada: false, activa: false, consultado: false };
+                aplicarBloqueoFinanzas();
+                cerrarVaultFinanzas();
+            }
+
+            async function inicializarVaultFinanzas() {
+                if (!supabase || !contexto.salonId || contexto.rol !== 'owner') {
+                    aplicarBloqueoFinanzas();
+                    return;
+                }
+                try {
+                    var res = await supabase.rpc('vault_estado', { p_salon_id: contexto.salonId });
+                    if (res.error) throw res.error;
+                    var fila = Array.isArray(res.data) ? res.data[0] : res.data;
+                    vaultEstado = {
+                        configurada: !!(fila && fila.configurada),
+                        activa: !!(fila && fila.activa),
+                        expira_en: fila && fila.expira_en ? fila.expira_en : null,
+                        bloqueada: !!(fila && fila.bloqueada),
+                        consultado: true
+                    };
+                    if (vaultEstado.activa) {
+                        vaultDesbloqueada = true;
+                        document.body.classList.remove('vault-bloqueado');
+                        vaultIniciarTimer(vaultEstado.expira_en);
+                        await cargarFinanzasDatos();
+                    } else {
+                        aplicarBloqueoFinanzas();
+                    }
+                } catch (error) {
+                    console.warn('Bóveda de finanzas no disponible:', error && error.message);
+                    vaultEstado.consultado = true;
+                    aplicarBloqueoFinanzas();
+                }
+            }
+
+            function abrirVaultFinanzas() {
+                if (contexto.rol !== 'owner') { mostrarSeccion('agenda'); return; }
+                if (!vaultEstado.consultado) {
+                    inicializarVaultFinanzas().then(function () {
+                        if (!vaultDesbloqueada) abrirVaultFinanzas();
+                    });
+                    return;
+                }
+                if (vaultDesbloqueada) { mostrarSeccion('finanzas'); return; }
+                vaultDestinoPendiente = true;
+                var overlay = $('vault-overlay');
+                var setup = !vaultEstado.configurada;
+                $('vault-titulo').textContent = setup ? 'Configurá tu PIN de Finanzas' : 'Finanzas protegidas';
+                $('vault-texto').textContent = setup
+                    ? 'Creá un PIN de 4 dígitos. Lo vas a necesitar cada vez que quieras abrir Finanzas en este dispositivo.'
+                    : 'Ingresá tu PIN de 4 dígitos para abrir Finanzas.';
+                $('vault-submit').textContent = setup ? 'Crear PIN y abrir' : 'Desbloquear';
+                $('vault-confirm-caja').classList.toggle('hidden', !setup);
+                $('vault-pin').value = '';
+                $('vault-pin-confirm').value = '';
+                $('vault-error').classList.add('oculto');
+                $('vault-error').textContent = '';
+                overlay.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                setTimeout(function () { $('vault-pin').focus(); }, 60);
+            }
+
+            function cerrarVaultFinanzas() {
+                var overlay = $('vault-overlay');
+                if (overlay) overlay.classList.add('hidden');
+                document.body.style.overflow = '';
+                vaultDestinoPendiente = false;
+            }
+
+            async function enviarVaultPin(evento) {
+                evento.preventDefault();
+                var pin = String($('vault-pin').value || '').replace(/\D/g, '');
+                var confirmarPin = String($('vault-pin-confirm').value || '').replace(/\D/g, '');
+                var errorEl = $('vault-error');
+                var boton = $('vault-submit');
+                var setup = !vaultEstado.configurada;
+                if (!/^[0-9]{4}$/.test(pin)) {
+                    errorEl.textContent = 'El PIN tiene que tener exactamente 4 dígitos.';
+                    errorEl.classList.remove('oculto');
+                    return;
+                }
+                if (setup && pin !== confirmarPin) {
+                    errorEl.textContent = 'Los dos PIN no coinciden.';
+                    errorEl.classList.remove('oculto');
+                    return;
+                }
+                errorEl.classList.add('oculto');
+                boton.disabled = true;
+                var texto = boton.textContent;
+                boton.textContent = setup ? 'Guardando…' : 'Validando…';
+                try {
+                    if (setup) {
+                        var cfg = await supabase.rpc('vault_configurar_pin', { p_salon_id: contexto.salonId, p_pin: pin });
+                        if (cfg.error) throw cfg.error;
+                        vaultEstado.configurada = true;
+                    }
+                    var res = await supabase.rpc('vault_desbloquear_pin', { p_salon_id: contexto.salonId, p_pin: pin });
+                    if (res.error) throw res.error;
+                    vaultDesbloqueada = true;
+                    vaultEstado.activa = true;
+                    document.body.classList.remove('vault-bloqueado');
+                    $('vault-pin').value = '';
+                    $('vault-pin-confirm').value = '';
+                    cerrarVaultFinanzas();
+                    vaultIniciarTimer(res.data && res.data.expira_en);
+                    await cargarFinanzasDatos();
+                    mostrarSeccion('finanzas');
+                } catch (error) {
+                    if (vaultEstado.configurada && setup) {
+                        $('vault-titulo').textContent = 'Finanzas protegidas';
+                        $('vault-texto').textContent = 'Ingresá tu PIN de 4 dígitos para abrir Finanzas.';
+                        $('vault-submit').textContent = 'Desbloquear';
+                        $('vault-confirm-caja').classList.add('hidden');
+                    }
+                    errorEl.textContent = vaultErrorTexto(error);
+                    errorEl.classList.remove('oculto');
+                    $('vault-pin').value = '';
+                    $('vault-pin').focus();
+                } finally {
+                    boton.disabled = false;
+                    boton.textContent = texto;
+                }
+            }
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden && vaultDesbloqueada) bloquearVaultFinanzas(true);
+            });
+            (function conectarVaultFinanzas() {
+                var form = $('vault-form');
+                if (form) form.addEventListener('submit', enviarVaultPin);
+                var cancelar = $('vault-cancelar');
+                if (cancelar) cancelar.addEventListener('click', function () {
+                    cerrarVaultFinanzas();
+                    if (seccionActual !== 'finanzas') mostrarSeccion('inicio');
+                });
+                var lockBtn = $('finanzas-lock-btn');
+                if (lockBtn) lockBtn.addEventListener('click', abrirVaultFinanzas);
+            })();
+
 
             // ── pintado de placeholders (I6b/I6c los reemplazan) ──
             function pintarEsqueleto(contenedor, filas) {
@@ -8110,6 +8367,11 @@
             function mostrarSeccion(nombre) {
                 // I39: una empleada no entra a Inicio ni a Finanzas, ni escribiendo la seccion a mano
                 if (esStaff() && (nombre === 'inicio' || nombre === 'finanzas')) nombre = 'agenda';
+                // I128 · Finanzas exige bóveda desbloqueada.
+                if (nombre === 'finanzas' && !vaultDesbloqueada) {
+                    abrirVaultFinanzas();
+                    return;
+                }
                 // I86 · nuevas secciones: billetera y tienda no están en SECCIONES
                 let destino;
                 if (nombre === 'billetera') {
@@ -10129,6 +10391,7 @@
                         await reemplazarTodo(resultado.tablas);
                         resetForm();
                         for (let i = 0; i < CLAVES.length; i++) {
+                            if (CLAVES_FINANZAS.indexOf(CLAVES[i]) >= 0 && !vaultDesbloqueada) continue;
                             await recargar(CLAVES[i]);
                         }
                         pintarSecciones();
@@ -11234,6 +11497,7 @@
                         return;
                     }
                     if (evento === 'SIGNED_OUT') {
+                        vaultResetLocal();
                         // I52: no expulsar en silencio. Si el logout lo pidió la
                         // usuaria, no mostramos el aviso de "sesión perdida".
                         if (cerrandoSesion) return;
@@ -18409,5 +18673,29 @@
             if (aviso) aviso.classList.remove('hidden');
         })();
     </script>
+    <!-- I128 · bóveda de Finanzas -->
+    <div id="vault-overlay" class="fixed inset-0 z-[80] hidden flex items-center justify-center modal-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="vault-titulo">
+        <div class="confirmar vault-modal">
+            <h2 id="vault-titulo">Finanzas protegidas</h2>
+            <p id="vault-texto" class="nota">Ingresá tu PIN de 4 dígitos para abrir Finanzas.</p>
+            <form id="vault-form" novalidate>
+                <div class="campo">
+                    <label for="vault-pin">PIN de 4 dígitos</label>
+                    <input id="vault-pin" class="vault-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required aria-describedby="vault-error">
+                </div>
+                <div id="vault-confirm-caja" class="campo hidden">
+                    <label for="vault-pin-confirm">Repetí el PIN</label>
+                    <input id="vault-pin-confirm" class="vault-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+                </div>
+                <div id="vault-error" class="alerta error oculto" role="alert"></div>
+                <div class="vault-acciones">
+                    <button type="submit" id="vault-submit" class="btn btn-primario">Desbloquear</button>
+                    <button type="button" id="vault-biometria" class="btn" disabled title="Disponible en el próximo tramo">Huella (próximamente)</button>
+                    <button type="button" id="vault-cancelar" class="btn">Cancelar</button>
+                </div>
+                <p class="vault-nota">El PIN no se guarda en este dispositivo. La sesión de Finanzas se bloquea automáticamente por inactividad.</p>
+            </form>
+        </div>
+    </div>
 </body>
 </html>
