@@ -116,6 +116,7 @@
     var expiraEn = 0;
     var intervalo = null;
     var vigilancia = null;
+    var cerrando = false;
 
     function $(id) { return document.getElementById(id); }
     function mostrarError(texto) {
@@ -264,6 +265,7 @@
     }
 
     $("cerrar").addEventListener("click", async function () {
+        cerrando = true;
         if (intervalo) clearInterval(intervalo);
         if (vigilancia) clearInterval(vigilancia);
         try { await llamar({ accion: "cerrar", token: token }); } catch (error) { /* el servidor la cierra por TTL */ }
@@ -273,6 +275,29 @@
         $("mensaje").textContent = "La sesión de soporte terminó.";
         $("mensaje").classList.remove("oculto");
     });
+
+    // Al cerrar la pestaña, intentar cerrar la sesión en el servidor. Se usa
+    // fetch con keepalive (sendBeacon no permite los headers que necesita la
+    // Edge). El token sigue viviendo solo en memoria y vence a los 15 min.
+    function cerrarAlSalir() {
+        if (!token || cerrando) return;
+        cerrando = true;
+        var cuerpo = JSON.stringify({ accion: "cerrar", token: token });
+        token = "";
+        try {
+            fetch(SUPABASE_URL + "/functions/v1/support-session", {
+                method: "POST",
+                keepalive: true,
+                headers: {
+                    "Content-Type": "application/json",
+                    "apikey": PUBLISHABLE_KEY,
+                    "Authorization": "Bearer " + PUBLISHABLE_KEY
+                },
+                body: cuerpo
+            }).catch(function () { /* vence por TTL */ });
+        } catch (error) { /* vence por TTL */ }
+    }
+    window.addEventListener("pagehide", cerrarAlSalir);
 
     $("form-perfil").addEventListener("submit", function (e) {
         e.preventDefault();
