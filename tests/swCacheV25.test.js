@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * Tramo T3 · Service Worker v31.
+ * Tramo T3 · Service Worker v32.
  *
  * Verifica el contrato del shell/caché:
- *   · CACHE = gadu-turnos-v31 (sin rastro de v30);
+ *   · CACHE = gadu-turnos-v32 (sin rastro de v30);
  *   · `admin.html` precargado en SHELL;
  *   · fallback offline honesto para /admin.html (nunca la landing `./`);
  *   · la caché de navegaciones no crece con URLs con query.
@@ -27,8 +27,8 @@ function listaShell() {
   return sw.slice(inicio, fin);
 }
 
-test('T3 · la caché sube a gadu-turnos-v31 y no queda v30', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v31';/);
+test('T3 · la caché sube a gadu-turnos-v32 y no queda v30', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v32';/);
   assert.doesNotMatch(sw, /gadu-turnos-v30/);
 });
 

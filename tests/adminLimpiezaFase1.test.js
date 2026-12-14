@@ -72,7 +72,7 @@ test('admin · métricas y pintado toleran los bloques eliminados', () => {
   assert.match(admin, /if \(\$\("met-online"\)\)/);
 });
 
-test('sw.js · v31 por el cambio de admin.html', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v31';/);
+test('sw.js · v32 por el cambio de admin.html', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v32';/);
   assert.doesNotMatch(sw, /gadu-turnos-v30/);
 });

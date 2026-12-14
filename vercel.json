@@ -1,6 +1,22 @@
 {
   "rewrites": [
     {
+      "source": "/terminos",
+      "destination": "/terminos.html"
+    },
+    {
+      "source": "/privacidad",
+      "destination": "/privacidad.html"
+    },
+    {
+      "source": "/cookies",
+      "destination": "/cookies.html"
+    },
+    {
+      "source": "/aviso-legal",
+      "destination": "/aviso-legal.html"
+    },
+    {
       "source": "/reservar",
       "destination": "/reservar.html"
     },

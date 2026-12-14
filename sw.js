@@ -2,15 +2,20 @@
 // Red primero; cache como respaldo. Precarga el shell para que la app abra
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
-// GADU v31: bump por portal de clienta y atribución en el shell.
+// GADU v32: bump por los documentos legales y sus rutas limpias.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v31';
+const CACHE = 'gadu-turnos-v32';
 const SHELL = [
     './',
     'index.html',
     'admin.html',
     'reservar.html',
     'portal.html',
+    'terminos.html',
+    'privacidad.html',
+    'cookies.html',
+    'aviso-legal.html',
+    'legal.css',
     'styles.css',
     'gadu-temas.css',
     'logo azul gadu para fondo blanco.png',
@@ -34,7 +39,15 @@ const RUTAS_OFFLINE = {
     '/admin.html': 'admin.html',
     '/reservar': 'reservar.html',
     '/reservar.html': 'reservar.html',
-    '/portal.html': 'portal.html'
+    '/portal.html': 'portal.html',
+    '/terminos': 'terminos.html',
+    '/terminos.html': 'terminos.html',
+    '/privacidad': 'privacidad.html',
+    '/privacidad.html': 'privacidad.html',
+    '/cookies': 'cookies.html',
+    '/cookies.html': 'cookies.html',
+    '/aviso-legal': 'aviso-legal.html',
+    '/aviso-legal.html': 'aviso-legal.html'
 };
 
 function rutaOffline(pathname) {

@@ -7,7 +7,7 @@
  *   · fuera funciones y RPCs de cobros/planes/trial;
  *   · se conservan Fundador, suspender/activar y plan efectivo (i119);
  *   · `cargarSeries` solo pinta el gráfico operativo de salones nuevos;
- *   · SW v31 por el cambio de shell.
+ *   · SW v32 por el cambio de shell.
  *
  * Se ejecuta con `node --test "tests/*.test.js"`. No toca red ni base.
  */
@@ -101,8 +101,8 @@ test('admin · calcularSaas ya no calcula MRR', () => {
   assert.doesNotMatch(calcular, /precioPlan\(/);
 });
 
-test('sw.js · v31 por Fase 2', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v31';/);
+test('sw.js · v32 por Fase 2', () => {
+  assert.match(sw, /const CACHE = 'gadu-turnos-v32';/);
   assert.doesNotMatch(sw, /gadu-turnos-v30/);
 });
 

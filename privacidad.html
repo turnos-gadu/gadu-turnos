@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <meta name="description" content="Política de privacidad de GADU Turnos: datos de cuenta, clientas, reservas, soporte, auditoría, atribución y derechos sobre datos personales.">
+    <title>Política de privacidad · GADU Turnos</title>
+    <link rel="canonical" href="https://gaduturnos.vercel.app/privacidad">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7">
+    <link rel="stylesheet" href="/legal.css">
+</head>
+<body class="legal-page">
+<div class="legal-wrap">
+    <header class="legal-top">
+        <a class="legal-brand" href="/index.html">GADU Turnos<span>Agenda y gestión</span></a>
+        <a class="legal-back" href="/index.html">Volver a la app</a>
+    </header>
+
+    <nav class="legal-nav" aria-label="Documentos legales">
+        <a href="/terminos">Términos</a>
+        <a href="/privacidad" aria-current="page">Privacidad</a>
+        <a href="/cookies">Cookies</a>
+        <a href="/aviso-legal">Aviso legal</a>
+    </nav>
+
+    <main class="legal-doc">
+        <p class="legal-kicker">GADU Turnos</p>
+        <h1>Política de privacidad</h1>
+        <p class="legal-meta">Última actualización: 13 de diciembre de 2026 · Versión 1.0</p>
+
+        <div class="legal-note">
+            <strong>Responsable:</strong> [A COMPLETAR: razón social del titular] · <strong>CUIT:</strong> [A COMPLETAR: CUIT] · <strong>Domicilio:</strong> [A COMPLETAR: domicilio legal] · <strong>Contacto de privacidad:</strong> [A COMPLETAR: email de contacto de privacidad].
+        </div>
+
+        <h2>1. Alcance</h2>
+        <p>Esta política explica cómo GADU Turnos trata datos personales en la app, la página pública de reservas, el portal de clientas, la bóveda de Finanzas, el soporte temporal y los canales de contacto. Se aplica a dueñas y staff de salones, clientas que reservan y personas que usan el portal.</p>
+        <p>Para los datos de las clientas que un salón carga o recibe por su página de reservas, el salón es el responsable de la base y de su base legal. GADU Turnos actúa como proveedor tecnológico y encargado del tratamiento para prestar agenda, reservas, portal y soporte.</p>
+
+        <h2>2. Datos que tratamos</h2>
+        <table class="legal-table">
+            <thead>
+                <tr><th>Categoría</th><th>Ejemplos</th><th>Origen</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Cuenta y salón</td><td>Email, nombre del salón, rol, logo, teléfono, Instagram, descripción, dirección, rubro, bio, estado del plan</td><td>Dueña/staff y GADU Control</td></tr>
+                <tr><td>Clientas y reservas</td><td>Nombre, WhatsApp, servicio, fecha, hora, estado del turno, notas, profesional</td><td>Salón o formulario público de reservas</td></tr>
+                <tr><td>Portal de clientas</td><td>WhatsApp, código de verificación y turnos asociados</td><td>Clienta</td></tr>
+                <tr><td>Soporte</td><td>Motivo, solicitud, alcance, acciones acotadas y avisos</td><td>Dueña, staff y equipo de soporte</td></tr>
+                <tr><td>Auditoría y seguridad</td><td>IP, user-agent, fecha, acción, salón, admin, intentos de acceso y eventos de soporte</td><td>Servidor y registro de seguridad</td></tr>
+                <tr><td>Atribución</td><td><code>ref</code>, <code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code>, <code>utm_term</code></td><td>URL de la página de reservas</td></tr>
+                <tr><td>Dispositivo y preferencias</td><td>Tema, paleta, filtros, avisos vistos, respaldo local y caché PWA</td><td>Navegador de la persona usuaria</td></tr>
+            </tbody>
+        </table>
+        <p>No pedimos datos de tarjetas en GADU Turnos. Los datos de cobro y suscripción se tratan en GADU Control. No tratamos datos biométricos: la bóveda actual usa PIN; una futura biometría del dispositivo no enviaría la huella al servidor.</p>
+
+        <h2>3. Para qué usamos los datos</h2>
+        <ul>
+            <li>crear y administrar la cuenta, el salón, el personal y los permisos;</li>
+            <li>gestionar agenda, clientas, servicios, reservas y portal de clientas;</li>
+            <li>habilitar la bóveda de Finanzas y proteger el acceso a gastos, deudas y balances;</li>
+            <li>gestionar solicitudes, sesiones y cambios acotados de soporte;</li>
+            <li>prevenir fraude, abuso, accesos no autorizados y pérdida de datos;</li>
+            <li>auditar acciones administrativas y de soporte;</li>
+            <li>medir la atribución de una reserva a una campaña o referido;</li>
+            <li>cumplir obligaciones legales y responder consultas.</li>
+        </ul>
+
+        <h2>4. Base legal</h2>
+        <p>Tratamos datos para ejecutar el contrato de servicio, cumplir obligaciones legales, atender intereses legítimos de seguridad y mejora, y con consentimiento cuando corresponde (por ejemplo, comunicaciones opcionales o videos embebidos). El salón debe contar con su propia base legal para cargar datos de clientas y contactarlas.</p>
+
+        <h2>5. Bóveda de Finanzas</h2>
+        <ul>
+            <li>El PIN de 4 dígitos se guarda como hash en el servidor. No se guarda en texto plano ni en <code>localStorage</code>.</li>
+            <li>Registramos intentos fallidos y bloqueos temporales para prevenir fuerza bruta.</li>
+            <li>La sesión de bóveda dura 5 minutos y está atada a la sesión de autenticación.</li>
+            <li><strong>La bóveda es un bloqueo de acceso, no un cifrado de datos en reposo.</strong> Los datos siguen protegidos por la base de datos, RLS y las credenciales de la plataforma, pero no se cifran con el PIN.</li>
+        </ul>
+
+        <h2>6. Soporte y auditoría</h2>
+        <p>Cuando el salón solicita o concede soporte, registramos el motivo, el alcance, la identidad del admin, la sesión de 15 minutos, las acciones permitidas y los avisos enviados a la dueña. El soporte no recibe balances ni datos financieros. Las sesiones pueden ser revocadas por la dueña.</p>
+        <p>Registramos IP y user-agent en la auditoría administrativa y de seguridad para investigar incidentes y cumplir obligaciones. No los usamos para publicidad.</p>
+
+        <h2>7. Atribución de campañas</h2>
+        <p>La página de reservas puede guardar en <code>sessionStorage</code> los parámetros <code>ref</code> y UTM de la URL. Se usan para saber qué campaña o referido originó la reserva y se envían junto con la solicitud. No son datos de contacto ni se usan para publicidad comportamental de GADU.</p>
+
+        <h2>8. Almacenamiento en el dispositivo y PWA</h2>
+        <p>La app usa <code>localStorage</code> para la sesión de Supabase, preferencias, filtros, avisos vistos, respaldos y datos de soporte; <code>sessionStorage</code> para la atribución y reintentos; y la caché del <code>Service Worker</code> para abrir el shell sin conexión. Esa información queda en el navegador del dispositivo y puede persistir hasta que se borren los datos del sitio. La bóveda no guarda el PIN en el dispositivo.</p>
+
+        <h2>9. Destinatarios y proveedores</h2>
+        <ul>
+            <li><strong>Supabase:</strong> autenticación, base de datos, almacenamiento y funciones.</li>
+            <li><strong>Vercel:</strong> alojamiento de la aplicación.</li>
+            <li><strong>GADU Control:</strong> planes, suscripciones, landing y catálogo.</li>
+            <li><strong>WhatsApp:</strong> sólo si la persona decide abrir un enlace de contacto.</li>
+            <li><strong>Google Fonts, jsDelivr y cdnjs:</strong> recursos técnicos de tipografías y librerías.</li>
+        </ul>
+        <p>Estos proveedores pueden tratar datos en otros países. Adoptamos medidas contractuales y técnicas razonables para proteger la información. No vendemos datos personales.</p>
+
+        <h2>10. Conservación</h2>
+        <p>Conservamos los datos mientras la cuenta esté activa y durante los plazos necesarios para cumplir obligaciones legales, resolver disputas y mantener la seguridad. Los registros de auditoría pueden conservarse por más tiempo. Los datos de reservas y clientas pueden eliminarse o anonimizarse a pedido del salón, salvo obligación legal de conservarlos.</p>
+
+        <h2>11. Seguridad</h2>
+        <p>Aplicamos control de acceso por roles, RLS en la base, AAL2 para el equipo interno, hash del PIN, límites de intentos, sesiones cortas y auditoría de soporte. Ningún sistema es absolutamente infalible. Si ocurre un incidente que afecte datos personales, lo evaluaremos y notificaremos según corresponda.</p>
+
+        <h2>12. Derechos</h2>
+        <p>Conforme a la Ley 25.326 de Protección de Datos Personales de Argentina, podés solicitar acceso, rectificación, actualización, supresión, oposición y retiro del consentimiento. También podés pedir información sobre el tratamiento y presentar un reclamo ante la autoridad de control.</p>
+        <p>Para ejercer tus derechos escribí a [A COMPLETAR: email de contacto de privacidad]. Si sos clienta de un salón, dirigí primero el pedido al salón, que es responsable de su base; podemos asistirlo técnicamente.</p>
+
+        <h2>13. Menores</h2>
+        <p>El servicio está destinado a personas mayores de 18 años o a quienes tengan autorización de su representante legal. No solicitamos datos de menores de forma intencional. Si detectamos un tratamiento indebido, lo eliminaremos.</p>
+
+        <h2>14. Cambios</h2>
+        <p>Podemos actualizar esta política por cambios legales o funcionales. Publicaremos la versión y la fecha. Los cambios sustanciales se comunicarán por los canales habituales.</p>
+
+        <h2>15. Contacto</h2>
+        <p>Consultas de privacidad: [A COMPLETAR: email de contacto de privacidad]. Consultas generales: [A COMPLETAR: email de contacto].</p>
+
+        <div class="legal-footer">
+            <span>© 2026 GADU Turnos · Versión 1.0</span>
+            <nav aria-label="Enlaces legales">
+                <a href="/terminos">Términos</a>
+                <a href="/privacidad">Privacidad</a>
+                <a href="/cookies">Cookies</a>
+                <a href="/aviso-legal">Aviso legal</a>
+            </nav>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <meta name="description" content="Política de cookies y almacenamiento local de GADU Turnos: sesión, preferencias, atribución ref/UTM, PWA y recursos de terceros.">
+    <title>Política de cookies · GADU Turnos</title>
+    <link rel="canonical" href="https://gaduturnos.vercel.app/cookies">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7">
+    <link rel="stylesheet" href="/legal.css">
+</head>
+<body class="legal-page">
+<div class="legal-wrap">
+    <header class="legal-top">
+        <a class="legal-brand" href="/index.html">GADU Turnos<span>Agenda y gestión</span></a>
+        <a class="legal-back" href="/index.html">Volver a la app</a>
+    </header>
+
+    <nav class="legal-nav" aria-label="Documentos legales">
+        <a href="/terminos">Términos</a>
+        <a href="/privacidad">Privacidad</a>
+        <a href="/cookies" aria-current="page">Cookies</a>
+        <a href="/aviso-legal">Aviso legal</a>
+    </nav>
+
+    <main class="legal-doc">
+        <p class="legal-kicker">GADU Turnos</p>
+        <h1>Política de cookies y almacenamiento local</h1>
+        <p class="legal-meta">Última actualización: 13 de diciembre de 2026 · Versión 1.0</p>
+
+        <div class="legal-note">
+            <strong>Titular:</strong> [A COMPLETAR: razón social del titular] · <strong>Contacto:</strong> [A COMPLETAR: email de contacto]. Esta política complementa la <a href="/privacidad">política de privacidad</a>.
+        </div>
+
+        <h2>1. Resumen</h2>
+        <p>GADU Turnos <strong>no usa cookies publicitarias propias</strong> ni vende datos. Usamos almacenamiento técnico del navegador para que la app funcione, recuerde preferencias, mantenga la sesión, mida la atribución de una campaña y permita el funcionamiento offline de la PWA.</p>
+
+        <h2>2. Almacenamiento que usamos</h2>
+        <table class="legal-table">
+            <thead>
+                <tr><th>Tipo / clave</th><th>Dónde</th><th>Para qué</th><th>Duración</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Sesión de Supabase (<code>sb-...-auth-token</code>)</td>
+                    <td><code>localStorage</code></td>
+                    <td>Mantener la sesión iniciada y renovar el token</td>
+                    <td>Hasta cerrar sesión o borrar datos del sitio</td>
+                </tr>
+                <tr>
+                    <td><code>eli_theme</code>, <code>eli_design_theme</code>, <code>eli_landing_tema</code>, <code>eli_landing_modo</code>, <code>eli_paleta_manual</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Preferencias visuales y tema de la app/página de reservas</td>
+                    <td>Hasta borrar datos del sitio</td>
+                </tr>
+                <tr>
+                    <td><code>eli_auth_respaldo</code>, <code>eli_ultimo_email</code>, <code>eli_modo_vista</code>, <code>eli_migrado</code></td>
+                    <td><code>localStorage</code></td>
+                    <td>Recuperación de sesión, comodidad y migración local</td>
+                    <td>Hasta borrar datos del sitio</td>
+                </tr>
+                <tr>
+                    <td><code>eli_periodo</code>, <code>eli_filtro_deudas</code>, <code>eli_trial_aviso</code>, <code>eli_anuncio_oculto</code>, <code>eli_banner_gadu</code></td>
+                    <td><code>localStorage</code> / <code>sessionStorage</code></td>
+                    <td>Recordar filtros, avisos vistos y estado de la interfaz</td>
+                    <td>Hasta borrar datos del sitio o cerrar la pestaña</td>
+                </tr>
+                <tr>
+                    <td><code>gadu_atribucion:&lt;slug&gt;</code></td>
+                    <td><code>sessionStorage</code></td>
+                    <td>Guardar <code>ref</code> y UTM de la campaña para atribuir la reserva</td>
+                    <td>Hasta cerrar la pestaña o completar la reserva</td>
+                </tr>
+                <tr>
+                    <td><code>gadu-turnos-v32</code> y caché del Service Worker</td>
+                    <td>Cache Storage</td>
+                    <td>Abrir el shell de la app sin conexión y actualizar la PWA</td>
+                    <td>Hasta que se borre la caché o se actualice la versión</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>Los nombres exactos pueden variar si cambia la versión de la app. No guardamos el PIN de Finanzas, tokens de soporte ni contraseñas en <code>localStorage</code>.</p>
+
+        <h2>3. Cookies y recursos de terceros</h2>
+        <p>La app carga recursos de terceros que pueden recibir la IP y datos técnicos del navegador:</p>
+        <ul>
+            <li>Supabase (autenticación, base y funciones);</li>
+            <li>Vercel (hosting);</li>
+            <li>Google Fonts (tipografías);</li>
+            <li>jsDelivr y cdnjs (librerías);</li>
+            <li>WhatsApp, sólo cuando la persona hace clic en un enlace de contacto;</li>
+            <li>GADU Control, cuando se abre un enlace de planes, landing o catálogo.</li>
+        </ul>
+        <p>No hay píxeles publicitarios, Google Analytics ni cookies de redes sociales instaladas por GADU Turnos. Si en el futuro se agregan videos embebidos, analítica o publicidad, se pedirá consentimiento cuando corresponda y se actualizará esta política.</p>
+
+        <h2>4. Videos y contenido embebido</h2>
+        <p>Si se incorporan videos de YouTube u otra plataforma, se usarán modos de privacidad mejorada cuando estén disponibles y no se cargarán automáticamente antes de una acción de la persona usuaria. Esos proveedores pueden instalar cookies propias una vez que se reproduce el video.</p>
+
+        <h2>5. Cómo gestionar o borrar estos datos</h2>
+        <ul>
+            <li>Podés cerrar sesión desde la app para invalidar la sesión local.</li>
+            <li>Podés borrar cookies, almacenamiento local y caché desde la configuración del navegador.</li>
+            <li>En la PWA, cerrar la app no siempre borra la caché; usá “borrar datos del sitio” para una limpieza completa.</li>
+            <li>Si borrás los datos, se pierden preferencias y la sesión; la bóveda volverá a pedir el PIN.</li>
+        </ul>
+
+        <h2>6. Base legal y contacto</h2>
+        <p>El almacenamiento estrictamente necesario se usa para ejecutar el servicio y mantener la seguridad. La atribución y las preferencias se usan para el funcionamiento de la reserva y la experiencia. Para consultas: [A COMPLETAR: email de contacto]. Responsable: [A COMPLETAR: razón social del titular], CUIT [A COMPLETAR: CUIT], domicilio [A COMPLETAR: domicilio legal].</p>
+
+        <div class="legal-footer">
+            <span>© 2026 GADU Turnos · Versión 1.0</span>
+            <nav aria-label="Enlaces legales">
+                <a href="/terminos">Términos</a>
+                <a href="/privacidad">Privacidad</a>
+                <a href="/cookies">Cookies</a>
+                <a href="/aviso-legal">Aviso legal</a>
+            </nav>
+        </div>
+    </main>
+</div>
+</body>
+</html>
