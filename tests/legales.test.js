@@ -93,6 +93,29 @@ test('datos legales oficiales completos y sin placeholders', () => {
   }
 });
 
+test('legales informan el monitoreo técnico de errores con Sentry', () => {
+  const p = docs['privacidad.html'];
+  assert.match(p, /Sentry \(Functional Software, Inc\.\)/);
+  assert.match(p, /sendDefaultPii: false/);
+  assert.match(p, /seguimiento automático de sesiones/);
+  assert.match(p, /sanitiza credenciales, tokens, cookies, datos de formularios/);
+  assert.match(p, /información de red como la IP/);
+  assert.match(p, /Versión 1\.1/);
+
+  const c = docs['cookies.html'];
+  assert.match(c, /Sentry \(Functional Software, Inc\.\)/);
+  assert.match(c, /No usa cookies publicitarias ni rastreo comportamental\/marketing/);
+  assert.match(c, /registro técnico puntual/);
+  assert.match(c, /no se usa para publicidad ni para construir perfiles de comportamiento/);
+
+  const t = docs['terminos.html'];
+  assert.match(t, /monitoreo técnico de errores mediante Sentry \(Functional Software, Inc\.\)/);
+  assert.match(t, /seguridad, el mantenimiento y la continuidad operativa/);
+
+  const a = docs['aviso-legal.html'];
+  assert.match(a, /monitoreo técnico de errores con Sentry \(Functional Software, Inc\.\)/);
+});
+
 test('las 5 páginas enlazan a las 4 rutas legales', () => {
   for (const html of [index, reservar, portal, admin, soporte]) {
     for (const ruta of ['/terminos', '/privacidad', '/cookies', '/aviso-legal']) {
