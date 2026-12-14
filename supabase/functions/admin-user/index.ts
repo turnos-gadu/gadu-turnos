@@ -28,7 +28,6 @@ const PUBLISHABLE_KEY =
   Deno.env.get("SUPABASE_ANON_KEY") ||
   "sb_publishable_Y32sTccT1KPn_rKSgCzpOw_1F3RZvK1";
 
-const EXIGIR_2FA = (Deno.env.get("REQUIRE_AAL2") || "true").toLowerCase() !== "false";
 
 const MAX_POR_HORA_RAW = Number(Deno.env.get("ADMIN_USER_MAX_POR_HORA") || "20");
 const MAX_POR_HORA = Number.isFinite(MAX_POR_HORA_RAW) && MAX_POR_HORA_RAW > 0
@@ -131,13 +130,11 @@ Deno.serve(async (req: Request) => {
   }
   const adminUser = userData.user;
 
-  // 2) 2FA
-  if (EXIGIR_2FA) {
-    const aal = String(leerClaim(token, "aal") || "").toLowerCase();
-    if (aal === "aal1") {
-      console.warn("admin-user · se requiere AAL2:", adminUser.id);
-      return responder({ error: "se_requiere_2fa" }, 403, cors);
-    }
+  // 2) Fail-closed: solo AAL2; un token sin claim aal también se rechaza.
+  const aal = String(leerClaim(token, "aal") || "").toLowerCase();
+  if (aal !== "aal2") {
+    console.warn("admin-user · se requiere AAL2:", adminUser.id);
+    return responder({ error: "se_requiere_2fa" }, 403, cors);
   }
 
   const ip = (req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "")

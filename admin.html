@@ -2502,41 +2502,8 @@
         var usuarioActual = null;
         var adminEmail = '';
 
-        // 2FA - ventana de 24 h: tras verificar el autenticador no lo pedimos
-        // de nuevo en este navegador durante 24 h. Solo guardamos user_id y la
-        // marca de tiempo: nunca tokens, contrasenas, codigos TOTP ni secretos.
-        var DOSFA_VIGENCIA_MS = 24 * 60 * 60 * 1000;
-        var DOSFA_CLAVE = 'eli_admin_2fa_ok';
-
-        function dosFaVigente(uid) {
-            if (!uid) return false;
-            try {
-                var crudo = localStorage.getItem(DOSFA_CLAVE);
-                if (!crudo) return false;
-                var dato = JSON.parse(crudo);
-                if (!dato || dato.uid !== uid || typeof dato.ts !== 'number') {
-                    localStorage.removeItem(DOSFA_CLAVE);
-                    return false;
-                }
-                if (Date.now() - dato.ts >= DOSFA_VIGENCIA_MS) {
-                    localStorage.removeItem(DOSFA_CLAVE);
-                    return false;
-                }
-                return true;
-            } catch (error) {
-                try { localStorage.removeItem(DOSFA_CLAVE); } catch (e) { /* modo privado */ }
-                return false;
-            }
-        }
-
-        function marcarDosFa(uid) {
-            if (!uid) return;
-            try { localStorage.setItem(DOSFA_CLAVE, JSON.stringify({ uid: uid, ts: Date.now() })); } catch (error) { /* modo privado */ }
-        }
-
-        function limpiarDosFa() {
-            try { localStorage.removeItem(DOSFA_CLAVE); } catch (error) { /* modo privado */ }
-        }
+        // 2FA · sin bypass local: cada sesión debe estar en AAL2 para operar
+        // como superadmin. La ventana de 24 h en localStorage fue eliminada.
 
         var salones = [];
         var planesDisponibles = true;
@@ -3039,9 +3006,14 @@
 
         // â”€â”€ 2FA â”€â”€
         async function resolverDosFactores() {
-            // I96 · sin red, listFactors()/getAAL() rechazan: sin este catch el
-            // arranque quedaba colgado sin mensaje (pantalla en blanco).
+            // Fail-closed: la sesión debe estar en AAL2. No hay ventana local
+            // de 24 h ni se puede enrolar un factor desde AAL1.
             try {
+                var aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (aal && aal.error) throw aal.error;
+                var nivel = aal && aal.data ? aal.data.currentLevel : 'aal1';
+                if (nivel === 'aal2') return true;
+
                 var lista = await supabase.auth.mfa.listFactors();
                 if (lista.error) {
                     alerta('login-alerta', 'No se pudo leer el estado del 2FA: ' + lista.error.message);
@@ -3052,18 +3024,10 @@
                 var verificado = factores.filter(function (f) { return f.status === 'verified'; })[0];
 
                 if (!verificado) {
-                    await iniciarEnrolamiento();
+                    alerta('login-alerta', 'Tu cuenta no tiene un segundo factor. Un administrador debe provisionarlo fuera de esta sesión; no se puede enrolar desde AAL1.');
+                    mostrar('vista-login');
                     return false;
                 }
-
-                // Ventana de 24 h: si ya verificamos el autenticador en este
-                // navegador para este usuario, no lo pedimos de nuevo.
-                if (dosFaVigente(usuarioActual && usuarioActual.id)) return true;
-
-                var aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-                if (aal && aal.error) throw aal.error;
-                var nivel = aal && aal.data ? aal.data.currentLevel : 'aal1';
-                if (nivel === 'aal2') return true;
 
                 factorPendiente = { id: verificado.id, modo: 'verificar' };
                 $('dosfa-titulo').textContent = 'Verificación en dos pasos';
@@ -3083,6 +3047,15 @@
         }
 
         async function iniciarEnrolamiento() {
+            // Solo se puede agregar un factor desde una sesión ya AAL2.
+            var aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (aal && aal.error) throw aal.error;
+            var nivel = aal && aal.data ? aal.data.currentLevel : 'aal1';
+            if (nivel !== 'aal2') {
+                alerta('login-alerta', 'Necesitás una sesión AAL2 para enrolar un nuevo factor. Pedile a un administrador que lo provisione.');
+                mostrar('vista-login');
+                return;
+            }
             var boton = $('dosfa-btn');
             ocupado(boton, 'Preparando…');
             try {
@@ -3127,7 +3100,6 @@
             ocupado(boton, 'Verificando…');
             try {
                 await verificarCodigo(codigo);
-                if (usuarioActual && usuarioActual.id) marcarDosFa(usuarioActual.id);
                 factorPendiente = null;
                 await continuar();
             } catch (error) {
@@ -3146,7 +3118,6 @@
 
         $('dosfa-salir').addEventListener('click', async function () {
             if (supabase) await supabase.auth.signOut();
-            limpiarDosFa();
             factorPendiente = null;
             usuarioActual = null;
             mostrar('vista-login');
@@ -3186,7 +3157,6 @@
 
         $('salir-btn').addEventListener('click', async function () {
             if (supabase) await supabase.auth.signOut();
-            limpiarDosFa();
             factorPendiente = null;
             usuarioActual = null;
             salones = [];
@@ -4905,7 +4875,7 @@
                 requisitos.forEach(function(r) {
                     var li = document.createElement('li');
                     li.className = r.ok ? 'checklist-ok' : 'checklist-pendiente';
-                    li.innerHTML = (r.ok ? '✓' : '✗') + ' ' + r.texto;
+                    li.textContent = (r.ok ? '✓' : '✗') + ' ' + r.texto;
                     checklistLista.appendChild(li);
                 });
             }
@@ -6402,7 +6372,6 @@ function resumenDetalle(detalle) {
         if (supabase) {
             supabase.auth.onAuthStateChange(function (evento) {
                 if (evento === 'SIGNED_OUT') {
-                    limpiarDosFa();
                     usuarioActual = null;
                     mostrar('vista-login');
                 }

@@ -37,7 +37,6 @@ const MAX_POR_HORA = Number.isFinite(MAX_POR_HORA_RAW) && MAX_POR_HORA_RAW > 0
   ? Math.floor(MAX_POR_HORA_RAW)
   : 10;
 
-const EXIGIR_2FA = (Deno.env.get("REQUIRE_AAL2") || "true").toLowerCase() !== "false";
 
 // Si el proyecto usa un dominio propio, sobreescribir con:
 //   supabase secrets set ADMIN_ORIGINS="https://gaduturnos.vercel.app,https://eli-agenda-nails.vercel.app,https://elinails.github.io"
@@ -152,13 +151,11 @@ Deno.serve(async (req: Request) => {
   }
   const adminUser = userData.user;
 
-  // 3) Exigir 2FA cuando el token lo declara explícitamente (aal1 = sin 2FA)
-  if (EXIGIR_2FA) {
-    const aal = String(leerClaim(token, "aal") || "").toLowerCase();
-    if (aal === "aal1") {
-      console.warn("impersonate · se requiere AAL2:", adminUser.id);
-      return responder({ error: "se_requiere_2fa" }, 403, cors);
-    }
+  // 3) Fail-closed: solo AAL2; un token sin claim aal también se rechaza.
+  const aal = String(leerClaim(token, "aal") || "").toLowerCase();
+  if (aal !== "aal2") {
+    console.warn("impersonate · se requiere AAL2:", adminUser.id);
+    return responder({ error: "se_requiere_2fa" }, 403, cors);
   }
 
   // ── Auditoría (nunca hacer fallar la request por un error de auditoría) ──

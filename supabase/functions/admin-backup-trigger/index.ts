@@ -23,6 +23,19 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
+// Decodifica un claim del JWT sin validar la firma (el token ya se validó con getUser).
+function leerClaim(token: string, claim: string): unknown {
+  try {
+    const parte = token.split(".")[1];
+    if (!parte) return null;
+    const json = atob(parte.replace(/-/g, "+").replace(/_/g, "/"));
+    const payload = JSON.parse(json);
+    return payload ? payload[claim] : null;
+  } catch {
+    return null;
+  }
+}
+
 const ORIGENES = [
   "https://gaduturnos.vercel.app",
   "https://elinails.github.io",
@@ -86,6 +99,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: "token_invalido" }, 401, origen);
   }
   const usuarioId = datosUsuario.user.id;
+
+  // Fail-closed: solo AAL2. Un token sin claim aal tampoco pasa.
+  const aal = String(leerClaim(jwt, "aal") || "").toLowerCase();
+  if (aal !== "aal2") {
+    return json({ error: "se_requiere_2fa" }, 403, origen);
+  }
 
   // ── 2. ¿Es super admin? ───────────────────────────────────────────────
   const admin = createClient(url, service, {
