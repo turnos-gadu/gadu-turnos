@@ -150,8 +150,16 @@ Deno.serve(async (req) => {
     }
 
     if (accion === "datos") {
-      const [turnos, clientes, servicios] = await Promise.all([
-        supabaseAdmin.from("turnos").select("id", { count: "exact", head: true }).eq("salon_id", validacion.salon_id),
+      const [perfil, miembros, turnos, clientes, servicios] = await Promise.all([
+        supabaseAdmin.from("salones")
+          .select("nombre, telefono_contacto, instagram, descripcion, direccion, bio, rubro")
+          .eq("id", validacion.salon_id).maybeSingle(),
+        supabaseAdmin.from("miembros_salon")
+          .select("id, nombre, rol").eq("salon_id", validacion.salon_id).eq("activo", true),
+        supabaseAdmin.from("turnos")
+          .select("id, appointment_date, appointment_time, status, service_type")
+          .eq("salon_id", validacion.salon_id)
+          .order("appointment_date", { ascending: false }).limit(20),
         supabaseAdmin.from("clientes").select("id", { count: "exact", head: true }).eq("salon_id", validacion.salon_id),
         supabaseAdmin.from("servicios").select("id", { count: "exact", head: true }).eq("salon_id", validacion.salon_id),
       ]);
@@ -164,8 +172,12 @@ Deno.serve(async (req) => {
         expira_en: validacion.expira_en,
         session_id: validacion.session_id,
         solo_lectura: validacion.scope === "read",
+        puede_escribir: validacion.scope === "write_acotado",
+        perfil: perfil.data || {},
+        miembros: miembros.data || [],
+        turnos: turnos.data || [],
         resumen: {
-          turnos: turnos.count || 0,
+          turnos: (turnos.data || []).length,
           clientes: clientes.count || 0,
           servicios: servicios.count || 0,
         },
@@ -173,17 +185,22 @@ Deno.serve(async (req) => {
     }
 
     if (accion === "accion") {
-      if (validacion.scope !== "write_acotado") {
-        return responder({ error: "solo_lectura" }, 403, req);
-      }
-      const nombreAccion = String(body.nombre || "").trim().toLowerCase();
-      const { data, error } = await supabaseAdmin.rpc("soporte_registrar_accion", {
+      const dominio = String(body.dominio || "").trim().toLowerCase();
+      const datos = body.datos && typeof body.datos === "object" ? body.datos : {};
+      const { data, error } = await supabaseAdmin.rpc("soporte_aplicar_accion", {
         p_session_id: validacion.session_id,
         p_token_hash: hash,
-        p_accion: nombreAccion,
-        p_detalle: body.detalle && typeof body.detalle === "object" ? body.detalle : {},
+        p_dominio: dominio,
+        p_datos: datos,
       });
-      if (error) return responder({ error: error.message.includes("solo_lectura") ? "solo_lectura" : "accion_no_permitida" }, 403, req);
+      if (error) {
+        console.warn("support-session accion:", error.message);
+        return responder({ error: "accion_no_permitida" }, 403, req);
+      }
+      if (!data || data.ok !== true) {
+        const codigo = (data && data.error) || "accion_no_permitida";
+        return responder({ error: codigo }, 403, req);
+      }
       return responder({ ok: true, ...data }, 200, req);
     }
 

@@ -47,8 +47,8 @@ test('i130 · solo lectura vs cambios acotados', () => {
   assert.match(sql, /if v_s\.scope = 'read' then raise exception 'solo_lectura'/);
   assert.match(sql, /v_accion not in \('perfil', 'horarios', 'reservas'\)/);
   assert.match(sql, /accion_no_permitida/);
-  assert.match(edge, /validacion\.scope !== "write_acotado"/);
-  assert.match(edge, /"solo_lectura"/);
+  assert.match(edge, /soporte_aplicar_accion/);
+  assert.match(edge, /solo_lectura/);
 });
 
 test('i130 · avisos al entrar/salir y auditoría sin montos', () => {

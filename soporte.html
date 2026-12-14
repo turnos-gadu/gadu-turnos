@@ -20,6 +20,12 @@
     button { width:100%; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; min-height:44px; font-weight:700; cursor:pointer; }
     button:hover { border-color:var(--gold); }
     .nota { font-size:12px; color:var(--soft); }
+    .bloque { border:1px solid var(--line); border-radius:12px; padding:12px; margin:12px 0; }
+    .bloque h3 { margin:0 0 8px; font-size:16px; }
+    .bloque label { display:block; font-size:12px; color:var(--soft); margin:8px 0; }
+    .bloque input, .bloque select, .bloque textarea { display:block; width:100%; margin-top:4px; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; color:var(--ink); background:#fff; }
+    .bloque textarea { resize:vertical; }
+    .bloque button { margin-top:6px; }
     .error { border:1px solid #e7b8b8; background:#fff4f4; color:#922; border-radius:10px; padding:12px; }
     .oculto { display:none !important; }
 </style>
@@ -45,6 +51,46 @@
             <div class="dato"><span>Modo</span><strong>Solo lectura / acotado</strong></div>
         </div>
         <p class="nota">Esta consola no muestra balance, gastos, deudas, planes ni cobros. Al vencer, el acceso se cierra solo.</p>
+        <section id="acciones" class="oculto">
+            <h2>Cambios acotados</h2>
+            <p class="nota">Solo perfil, horarios y reservas. Cada cambio queda auditado y avisa a la dueña.</p>
+
+            <form id="form-perfil" class="bloque">
+                <h3>Perfil</h3>
+                <div class="grid">
+                    <label>Nombre<input id="perfil-nombre" maxlength="120"></label>
+                    <label>Teléfono<input id="perfil-telefono" maxlength="32"></label>
+                    <label>Instagram<input id="perfil-instagram" maxlength="80"></label>
+                    <label>Rubro<input id="perfil-rubro" maxlength="40"></label>
+                </div>
+                <label>Descripción<textarea id="perfil-descripcion" rows="2" maxlength="300"></textarea></label>
+                <label>Dirección<input id="perfil-direccion" maxlength="200"></label>
+                <label>Bio<textarea id="perfil-bio" rows="2" maxlength="500"></textarea></label>
+                <button type="submit">Guardar perfil</button>
+            </form>
+
+            <form id="form-horarios" class="bloque">
+                <h3>Horarios</h3>
+                <label>Profesional<select id="horarios-miembro"></select></label>
+                <label>Semana (JSON: dia_semana 0–6, hora_inicio, hora_fin)
+                    <textarea id="horarios-json" rows="5" placeholder='[{"dia_semana":1,"hora_inicio":"09:00","hora_fin":"18:00","activo":true}]'></textarea>
+                </label>
+                <button type="submit">Guardar horarios</button>
+            </form>
+
+            <form id="form-reservas" class="bloque">
+                <h3>Reservas</h3>
+                <label>Reserva<select id="reservas-turno"></select></label>
+                <label>Estado
+                    <select id="reservas-estado">
+                        <option value="confirmado">Confirmado</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                </label>
+                <button type="submit">Actualizar reserva</button>
+            </form>
+            <p id="accion-estado" class="nota" role="status" aria-live="polite"></p>
+        </section>
         <button type="button" id="cerrar">Cerrar sesión de soporte</button>
     </div>
 
@@ -126,6 +172,58 @@
         }
     }
 
+    function pintarDatos(data) {
+        var acciones = $("acciones");
+        if (acciones) acciones.classList.toggle("oculto", !data.puede_escribir);
+        var p = data.perfil || {};
+        ["nombre", "telefono_contacto", "instagram", "descripcion", "direccion", "bio", "rubro"].forEach(function (k) {
+            var el = $("perfil-" + (k === "telefono_contacto" ? "telefono" : k));
+            if (el) el.value = p[k] || "";
+        });
+        var miembro = $("horarios-miembro");
+        if (miembro) {
+            miembro.textContent = "";
+            (data.miembros || []).forEach(function (m) {
+                var opt = document.createElement("option");
+                opt.value = m.id;
+                opt.textContent = (m.nombre || m.id) + " · " + (m.rol || "");
+                miembro.appendChild(opt);
+            });
+        }
+        var turno = $("reservas-turno");
+        if (turno) {
+            turno.textContent = "";
+            (data.turnos || []).forEach(function (t) {
+                var opt = document.createElement("option");
+                opt.value = t.id;
+                opt.textContent = "#" + t.id + " · " + (t.appointment_date || "") + " " + (t.appointment_time || "") + " · " + (t.status || "");
+                turno.appendChild(opt);
+            });
+        }
+    }
+
+    async function cargarDatos() {
+        var data = await llamar({ accion: "datos", token: token });
+        pintarDatos(data);
+    }
+
+    async function enviarAccion(dominio, datos) {
+        var estado = $("accion-estado");
+        if (estado) estado.textContent = "Guardando cambio acotado…";
+        try {
+            await llamar({ accion: "accion", token: token, dominio: dominio, datos: datos });
+            if (estado) estado.textContent = "Cambio guardado y auditado.";
+            await cargarDatos();
+        } catch (error) {
+            var codigo = String((error && error.message) || "");
+            if (estado) estado.textContent = /solo_lectura/.test(codigo)
+                ? "La sesión es de solo lectura."
+                : /dominio_no_permitido|accion_no_permitida/.test(codigo)
+                    ? "Ese cambio no está permitido en soporte."
+                    : "No se pudo aplicar el cambio. Revisá los datos.";
+        }
+    }
+
     async function iniciar() {
         token = leerHash();
         if (!token) { mostrarError("Falta el token de la sesión de soporte."); return; }
@@ -146,6 +244,7 @@
             $("total-turnos").textContent = String((data.resumen && data.resumen.turnos) || 0);
             $("total-clientes").textContent = String((data.resumen && data.resumen.clientes) || 0);
             $("total-servicios").textContent = String((data.resumen && data.resumen.servicios) || 0);
+            pintarDatos(data);
             pintarReloj();
             intervalo = setInterval(pintarReloj, 1000);
             vigilancia = setInterval(vigilar, 10000);
@@ -163,6 +262,31 @@
         $("titulo").textContent = "Sesión cerrada";
         $("mensaje").textContent = "La sesión de soporte terminó.";
         $("mensaje").classList.remove("oculto");
+    });
+
+    $("form-perfil").addEventListener("submit", function (e) {
+        e.preventDefault();
+        enviarAccion("perfil", {
+            nombre: $("perfil-nombre").value,
+            telefono_contacto: $("perfil-telefono").value,
+            instagram: $("perfil-instagram").value,
+            descripcion: $("perfil-descripcion").value,
+            direccion: $("perfil-direccion").value,
+            bio: $("perfil-bio").value,
+            rubro: $("perfil-rubro").value
+        });
+    });
+    $("form-horarios").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var miembro = $("horarios-miembro").value;
+        var horarios;
+        try { horarios = JSON.parse($("horarios-json").value || "[]"); }
+        catch (error) { $("accion-estado").textContent = "El JSON de horarios no es válido."; return; }
+        enviarAccion("horarios", { miembro_id: miembro, horarios: horarios });
+    });
+    $("form-reservas").addEventListener("submit", function (e) {
+        e.preventDefault();
+        enviarAccion("reservas", { turno_id: $("reservas-turno").value, status: $("reservas-estado").value });
     });
 
     iniciar();
