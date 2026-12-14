@@ -4247,6 +4247,19 @@
             margin-top: 10px; font-size: 12.5px; line-height: 1.4;
             color: var(--ink-soft); text-align: center;
         }
+        .auth-legal {
+            margin-top: 12px; font-size: 12px; line-height: 1.45;
+            color: var(--ink-soft); text-align: left;
+        }
+        .auth-legal label {
+            display: flex; align-items: flex-start; gap: 8px;
+            font-weight: 400; color: var(--ink); cursor: pointer;
+        }
+        .auth-legal input[type="checkbox"] {
+            width: 18px; height: 18px; min-height: 18px; margin: 2px 0 0;
+            flex: 0 0 auto; accent-color: var(--gold, #b08a4f);
+        }
+        .auth-legal a { color: var(--gold-ink, #6d5124); text-decoration: underline; text-underline-offset: 2px; }
 
         /* I48/I93 · anuncio del SuperAdmin: banda oscura bajo la barra superior.
            z-index alto a propósito: tiene que quedar por encima del overlay del
@@ -6634,6 +6647,13 @@
             <button type="button" id="google-login-btn" class="w-full inline-flex items-center justify-center gap-3 px-4 py-3 rounded-lg border border-line bg-surface font-medium text-ink">
                 <i class="fab fa-google"></i> Iniciar sesión con Google
             </button>
+
+            <div class="auth-legal">
+                <label for="auth-legal-acepto">
+                    <input type="checkbox" id="auth-legal-acepto" aria-required="true">
+                    <span>Para crear una cuenta, acepto los <a href="/terminos" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span>
+                </label>
+            </div>
 
             <p id="auth-error" class="hidden mt-4 rounded-lg banner-error px-3 py-2 text-sm" role="alert"></p>
             <p class="gadu-legal-login">Al continuar podés consultar los <a href="/terminos">términos</a>, la <a href="/privacidad">política de privacidad</a>, las <a href="/cookies">cookies</a> y el <a href="/aviso-legal">aviso legal</a>.</p>
@@ -11868,6 +11888,7 @@
 
             googleLoginBtn.addEventListener('click', async function() {
                 if (!SUPABASE_LISTO) { mostrarLogin('Falta configurar Supabase.'); return; }
+                if (!validarAceptacionRegistro()) return;
                 setAuthError('');
                 authOcupado(true);
                 try {
@@ -11895,6 +11916,7 @@
             const authPassword = document.getElementById('auth-password');
             const emailLoginBtn = document.getElementById('email-login-btn');
             const emailSignupBtn = document.getElementById('email-signup-btn');
+            const authLegalAcepto = document.getElementById('auth-legal-acepto');
 
             const AUTH_ERR = {
                 invalid_credentials: 'Email o contraseña incorrectos.',
@@ -11937,6 +11959,15 @@
                 authEmail.disabled = ocupado;
                 authPassword.disabled = ocupado;
                 emailAuthForm.setAttribute('aria-busy', ocupado ? 'true' : 'false');
+            }
+
+            function validarAceptacionRegistro() {
+                if (!authLegalAcepto || !authLegalAcepto.checked) {
+                    setAuthError('Para registrarte tenés que aceptar los términos y la política de privacidad.');
+                    if (authLegalAcepto) authLegalAcepto.focus();
+                    return false;
+                }
+                return true;
             }
 
             function validarCredenciales() {
@@ -11986,6 +12017,7 @@
                     setAuthError('El registro de nuevos salones está cerrado por el momento.');
                     return;
                 }
+                if (!validarAceptacionRegistro()) return;
                 if (!emailAuthForm.reportValidity()) return;
                 const datos = validarCredenciales();
                 if (!datos) return;

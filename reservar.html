@@ -106,6 +106,16 @@
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .campo { display: grid; gap: 6px; }
     .campo.full { grid-column: 1 / -1; }
+    .consentimiento-label {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink);
+      cursor: pointer;
+    }
+    .consentimiento-label input[type="checkbox"] {
+      width: 18px; height: 18px; min-height: 18px; margin: 2px 0 0;
+      flex: 0 0 auto; padding: 0; accent-color: var(--gold);
+    }
+    .consentimiento-label a { color: var(--gold-ink); text-decoration: underline; text-underline-offset: 2px; }
     label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
     input, select {
       width: 100%;
@@ -239,6 +249,13 @@
               </div>
             </div>
           </section>
+
+          <div class="campo full consentimiento">
+            <label class="consentimiento-label" for="reserva-acepto">
+              <input id="reserva-acepto" name="acepto" type="checkbox" required>
+              <span>Acepto los <a href="/terminos" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>, y que el salón use mis datos para gestionar este turno.</span>
+            </label>
+          </div>
 
           <p id="sena-nota" class="sena-nota oculto"></p>
           <div id="form-error" class="alerta error oculto" role="alert"></div>
@@ -1208,6 +1225,13 @@
         if (ENVIANDO || !SALON) return;
         mostrarError('');
 
+        var acepto = $('reserva-acepto');
+        if (!acepto || !acepto.checked) {
+          mostrarError('Marcá la aceptación de los términos y la política de privacidad para solicitar el turno.');
+          if (acepto) acepto.focus();
+          return;
+        }
+
         var nombre = String(($('cliente-nombre').value || '')).trim();
         var telefono = String(($('cliente-telefono').value || '')).trim();
         var fecha = String($('reserva-fecha').value || '');
@@ -1386,6 +1410,9 @@
       }
 
       $('reserva-form').addEventListener('submit', enviar);
+      $('reserva-acepto').addEventListener('change', function () {
+        if (this.checked) mostrarError('');
+      });
       $('otra-btn').addEventListener('click', function () {
         $('exito').classList.add('oculto');
         $('exito-wa').classList.add('oculto');

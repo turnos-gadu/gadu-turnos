@@ -78,7 +78,19 @@ test('aviso legal contiene titularidad, IP y límites', () => {
   assert.match(a, /Propiedad intelectual/);
   assert.match(a, /Aviso legal/);
   assert.match(a, /responsabilidad/i);
-  assert.match(a, /A COMPLETAR: razón social del titular/);
+  assert.match(a, /Franco Sebastián Maldonado \(GADU Holding apps\)/);
+});
+
+test('datos legales oficiales completos y sin placeholders', () => {
+  for (const [nombre, html] of Object.entries(docs)) {
+    assert.doesNotMatch(html, /\[A COMPLETAR/, `queda placeholder en ${nombre}`);
+    assert.doesNotMatch(html, /\bCUIT\b/, `no debe figurar CUIT en ${nombre}`);
+    assert.match(html, /Franco Sebastián Maldonado/);
+    assert.match(html, /GADU Holding apps/);
+    assert.match(html, /23-30772603-9/);
+    assert.match(html, /Lima 766, Alta Gracia, Córdoba, Argentina/);
+    assert.match(html, /francofsm84@gmail\.com/);
+  }
 });
 
 test('las 5 páginas enlazan a las 4 rutas legales', () => {
