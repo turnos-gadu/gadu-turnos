@@ -2184,6 +2184,24 @@
                 </section>
                 <!-- I66 · SOPORTE (CRM) -->
                 <section id="seccion-soporte" class="seccion oculto">
+                    <div class="panel" id="panel-soporte-accesos">
+                        <h2>Accesos de soporte</h2>
+                        <p class="vacio">Solicitudes y códigos vigentes. El acceso es de solo lectura por defecto y no incluye Finanzas.</p>
+                        <div id="soporte-admin-lista"></div>
+                        <div class="campo" style="margin-top:12px">
+                            <label for="soporte-admin-motivo">Motivo de la acción (10 a 200 caracteres)</label>
+                            <textarea id="soporte-admin-motivo" rows="2" maxlength="200" minlength="10" placeholder="Ej: revisión solicitada por la dueña para corregir solicitudes."></textarea>
+                        </div>
+                        <div class="campo">
+                            <label for="soporte-codigo-input">Código de un solo uso</label>
+                            <input id="soporte-codigo-input" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" placeholder="6 dígitos">
+                        </div>
+                        <div class="toolbar" style="margin-top:8px">
+                            <button type="button" id="soporte-codigo-btn" class="btn">Validar código</button>
+                            <span id="soporte-admin-estado" class="contador" role="status" aria-live="polite"></span>
+                        </div>
+                    </div>
+
                     <div class="toolbar">
                         <select id="filtro-tickets" aria-label="Filtrar tickets por estado">
                             <option value="">Todos los estados</option>
@@ -3455,37 +3473,9 @@
         })();
 
         async function impersonarUsuario(u, boton) {
-            if (!u || !u.salon_id || !u.id) return;
-            var ok = await confirmar(
-                'Entrar como ' + (u.email || 'usuario'),
-                'Se va a abrir la app como esta persona en una pestaña nueva. Tu sesión de administrador NO se modifica.',
-                'Abrir modo soporte',
-                false
-            );
-            if (!ok) return;
-
-            var ventana = window.open('about:blank', '_blank');
-            if (ventana) { try { ventana.opener = null; } catch (error) { /* noop */ } }
-            ocupado(boton, '…');
-            try {
-                var destino = new URL('index.html?soporte=1', window.location.href).href;
-                if (bloqueoImpersonacion()) { toast('Impersonación bloqueada por intentos fallidos. Revisá Auditoría.', 'error'); return; }
-                var res = await supabase.functions.invoke('impersonate', {
-                    body: { salon_id: u.salon_id, user_id: u.id, redirect_to: destino }
-                });
-                if (res.error) throw res.error;
-                if (!res.data || !res.data.url) throw new Error((res.data && res.data.error) || 'Sin enlace');
-                if (ventana) ventana.location.replace(res.data.url);
-                else window.open(res.data.url, '_blank', 'noopener,noreferrer');
-                toast('Modo soporte abierto para ' + (u.email || u.id) + '. Tu sesión de admin sigue activa.', 'ok');
-            } catch (error) {
-                if (ventana) { try { ventana.close(); } catch (e) { /* noop */ } }
-                var codigo = await codigoErrorFuncion(error);
-                console.error('impersonate usuario:', codigo, error);
-                toast(mensajeImpersonacion(codigo), 'error');
-            } finally { ocupado(boton, ''); }
+            mostrarSeccion('soporte');
+            toast('El acceso de soporte se gestiona desde Solicitudes/Códigos. La sesión temporal se habilita en el próximo tramo.', 'error');
         }
-
         // â”€â”€ I50 · alertas de seguridad â”€â”€
         var alertasCache = { fallidos_1h: 0, fallidos_24h: 0, ips: 0, ultimo: null };
         var LIMITE_FALLOS = 10;
@@ -4432,6 +4422,7 @@
                 cargarMetricas(),
                 cargarTickets(),
                 cargarTicketsAbiertos(),
+                cargarSoporteAdmin(),
                 cargarAlertas(),
                 cargarAnuncios(),
                 cargarPatrocinadores(),
@@ -4448,6 +4439,154 @@
             pintarPatrocinadores();
             pintarAuditoria();
         }
+
+        // ── I129 · accesos de soporte (solo lectura por defecto) ─────────
+        var soporteAdminCargando = false;
+
+        function soporteAdminFecha(valor) {
+            if (!valor) return '—';
+            try {
+                return new Intl.DateTimeFormat('es-AR', {
+                    dateStyle: 'short', timeStyle: 'short',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                }).format(new Date(valor));
+            } catch (error) { return String(valor); }
+        }
+
+        function soporteAdminMensaje(error) {
+            var t = String((error && error.message) || '');
+            if (/motivo_invalido/i.test(t)) return 'El motivo debe tener entre 10 y 200 caracteres.';
+            if (/codigo_invalido/i.test(t)) return 'Código inválido o vencido.';
+            if (/sin_permisos/i.test(t)) return 'Se requiere SuperAdmin con AAL2.';
+            if (/solicitud_no_vigente|solicitud_no_existe/i.test(t)) return 'La solicitud ya no está vigente.';
+            if (/PGRST202|does not exist|could not find/i.test(t)) return 'El módulo de soporte todavía no está aplicado en la base.';
+            return 'No se pudo completar la acción de soporte.';
+        }
+
+        function soporteAdminBoton(texto, clase, alClick) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = clase;
+            b.textContent = texto;
+            b.addEventListener('click', alClick);
+            return b;
+        }
+
+        function pintarSoporteAdmin(datos) {
+            var cont = $('soporte-admin-lista');
+            if (!cont) return;
+            cont.textContent = '';
+            var solicitudes = (datos && datos.solicitudes) || [];
+            var codigos = (datos && datos.codigos) || [];
+
+            solicitudes.forEach(function (r) {
+                var caja = document.createElement('div');
+                caja.className = 'panel';
+                caja.style.margin = '8px 0';
+                var titulo = document.createElement('strong');
+                titulo.textContent = (r.salon || 'Salón') + ' · solicitud';
+                var detalle = document.createElement('p');
+                detalle.className = 'vacio';
+                detalle.textContent = (r.motivo || '') + ' · ' + (r.scope === 'write_acotado' ? 'cambios acotados' : 'solo lectura') + ' · vence ' + soporteAdminFecha(r.expira_en);
+                var acciones = document.createElement('div');
+                acciones.className = 'toolbar';
+                acciones.appendChild(soporteAdminBoton('Aprobar', 'btn btn-primario', function () { responderSoporte(r.id, 'aprobar'); }));
+                acciones.appendChild(soporteAdminBoton('Rechazar', 'btn btn-peligro', function () { responderSoporte(r.id, 'rechazar'); }));
+                caja.appendChild(titulo);
+                caja.appendChild(detalle);
+                caja.appendChild(acciones);
+                cont.appendChild(caja);
+            });
+
+            codigos.forEach(function (c) {
+                var caja = document.createElement('div');
+                caja.className = 'panel';
+                caja.style.margin = '8px 0';
+                var titulo = document.createElement('strong');
+                titulo.textContent = (c.salon || 'Salón') + ' · código vigente';
+                var detalle = document.createElement('p');
+                detalle.className = 'vacio';
+                detalle.textContent = (c.motivo || '') + ' · ' + (c.scope === 'write_acotado' ? 'cambios acotados' : 'solo lectura') + ' · vence ' + soporteAdminFecha(c.expira_en);
+                caja.appendChild(titulo);
+                caja.appendChild(detalle);
+                cont.appendChild(caja);
+            });
+
+            if (!solicitudes.length && !codigos.length) {
+                var vacio = document.createElement('p');
+                vacio.className = 'vacio';
+                vacio.textContent = 'No hay solicitudes ni códigos vigentes.';
+                cont.appendChild(vacio);
+            }
+        }
+
+        async function cargarSoporteAdmin() {
+            if (soporteAdminCargando) return;
+            soporteAdminCargando = true;
+            try {
+                var res = await supabase.rpc('soporte_pendientes');
+                if (res.error) throw res.error;
+                pintarSoporteAdmin(res.data || {});
+            } catch (error) {
+                console.warn('soporte pendientes:', error);
+                if ($('soporte-admin-estado')) $('soporte-admin-estado').textContent = soporteAdminMensaje(error);
+            } finally {
+                soporteAdminCargando = false;
+            }
+        }
+
+        async function responderSoporte(id, accion) {
+            var motivo = String(($('soporte-admin-motivo') && $('soporte-admin-motivo').value) || '').trim();
+            var estado = $('soporte-admin-estado');
+            if (motivo.length < 10 || motivo.length > 200) {
+                if (estado) estado.textContent = 'Escribí un motivo de 10 a 200 caracteres.';
+                return;
+            }
+            try {
+                var res = await supabase.rpc('soporte_responder', {
+                    p_solicitud_id: id, p_accion: accion, p_motivo_admin: motivo
+                });
+                if (res.error) throw res.error;
+                if (estado) estado.textContent = accion === 'aprobar' ? 'Solicitud aprobada.' : 'Solicitud rechazada.';
+                await cargarSoporteAdmin();
+            } catch (error) {
+                if (estado) estado.textContent = soporteAdminMensaje(error);
+            }
+        }
+
+        async function redimirCodigoSoporte() {
+            var codigo = String(($('soporte-codigo-input') && $('soporte-codigo-input').value) || '').replace(/\D/g, '');
+            var motivo = String(($('soporte-admin-motivo') && $('soporte-admin-motivo').value) || '').trim();
+            var estado = $('soporte-admin-estado');
+            if (/^[0-9]{6}$/.test(codigo) === false) {
+                if (estado) estado.textContent = 'Ingresá un código de 6 dígitos.';
+                return;
+            }
+            if (motivo.length < 10 || motivo.length > 200) {
+                if (estado) estado.textContent = 'Escribí un motivo de 10 a 200 caracteres.';
+                return;
+            }
+            try {
+                var res = await supabase.rpc('soporte_redimir_codigo', {
+                    p_codigo: codigo, p_motivo_admin: motivo
+                });
+                if (res.error) throw res.error;
+                if (estado) estado.textContent = 'Código validado. Acceso aprobado por 15 minutos.';
+                if ($('soporte-codigo-input')) $('soporte-codigo-input').value = '';
+                await cargarSoporteAdmin();
+            } catch (error) {
+                if (estado) estado.textContent = soporteAdminMensaje(error);
+            }
+        }
+
+        (function conectarSoporteAdmin() {
+            var btn = $('soporte-codigo-btn');
+            if (btn) btn.addEventListener('click', redimirCodigoSoporte);
+            var input = $('soporte-codigo-input');
+            if (input) input.addEventListener('input', function () {
+                this.value = String(this.value || '').replace(/\D/g, '').slice(0, 6);
+            });
+        })();
 
         function errorFaltaColumna(error) {
             if (!error) return false;
@@ -5496,7 +5635,7 @@
         function pintarAcciones(s) {
             var caja = $('drawer-acciones');
             caja.textContent = '';
-            caja.appendChild(botonAccion('Entrar como este salón', 'btn btn-primario', function () { pedirImpersonacion(s); }));
+            caja.appendChild(botonAccion('Acceso de soporte', 'btn btn-primario', function () { pedirImpersonacion(s); }));
             caja.appendChild(botonAccion('Gestionar Paletas', 'btn', function () { abrirPaletasSalon(s); }));
             var enlace = mailtoReenganche(s);
             if (enlace) {
@@ -5656,41 +5795,9 @@
         }
 
         async function pedirImpersonacion(s) {
-            if (!s || !s.id) return;
-            var ok = await confirmar(
-                'Entrar como ' + s.nombre,
-                'Se va a abrir la app como la dueña en una pestaña nueva. Tu sesión de administrador NO se modifica y vas a poder volver al panel cuando quieras.',
-                'Abrir modo soporte',
-                false
-            );
-            if (!ok) return;
-
-            var ventana = window.open('about:blank', '_blank');
-            if (ventana) { try { ventana.opener = null; } catch (error) { /* noop */ } }
-
-            try {
-                var destino = new URL('index.html?soporte=1', window.location.href).href;
-                if (bloqueoImpersonacion()) { toast('Impersonación bloqueada por intentos fallidos. Revisá Auditoría.', 'error'); return; }
-                var res = await supabase.functions.invoke('impersonate', {
-                    body: { salon_id: s.id, redirect_to: destino }
-                });
-                if (res.error) throw res.error;
-                var url = res.data && res.data.url;
-                if (!url) throw new Error('La función no devolvió un enlace.');
-
-                if (ventana) ventana.location.replace(url);
-                else window.open(url, '_blank', 'noopener,noreferrer');
-                toast('Modo soporte abierto. Tu sesión de admin sigue activa.', 'ok');
-                $('drawer-nota').textContent = 'Modo soporte abierto en otra pestaña. Tu sesión de admin sigue activa.';
-            } catch (error) {
-                if (ventana) { try { ventana.close(); } catch (e) { /* noop */ } }
-                var codigo = await codigoErrorFuncion(error);
-                console.error('impersonate:', codigo, error);
-                toast(mensajeImpersonacion(codigo), 'error');
-                $('drawer-nota').textContent = mensajeImpersonacion(codigo);
-            }
+            mostrarSeccion('soporte');
+            toast('El acceso de soporte se gestiona desde Solicitudes/Códigos. La sesión temporal se habilita en el próximo tramo.', 'error');
         }
-
         // â”€â”€ anuncios â”€â”€
         async function cargarAnuncios() {
             try {

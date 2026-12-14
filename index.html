@@ -6335,6 +6335,33 @@
                     </div>
                 </div>
 
+                <div id="panel-soporte" class="hidden">
+                    <h2 class="panel-title">Soporte</h2>
+                    <p class="setting-note">Pedí acceso temporal de soporte o generá un código de un solo uso. El acceso es de solo lectura por defecto y no incluye Finanzas.</p>
+                    <div class="campo">
+                        <label for="soporte-motivo">Motivo (10 a 200 caracteres)</label>
+                        <textarea id="soporte-motivo" rows="3" maxlength="200" minlength="10" placeholder="Ej: necesito revisar por qué no aparecen las solicitudes."></textarea>
+                    </div>
+                    <div class="campo">
+                        <label for="soporte-scope">Alcance</label>
+                        <select id="soporte-scope">
+                            <option value="read" selected>Solo lectura (recomendado)</option>
+                            <option value="write_acotado">Cambios acotados (con aprobación)</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button type="button" id="soporte-solicitar" class="btn-primary px-4 py-2.5 rounded-lg font-medium text-sm">Pedir acceso</button>
+                        <button type="button" id="soporte-generar-codigo" class="bg-surface border border-line px-4 py-2.5 rounded-lg font-medium text-ink">Generar código</button>
+                    </div>
+                    <p id="soporte-estado" class="setting-note" role="status" aria-live="polite"></p>
+                    <div id="soporte-codigo-caja" class="hidden" style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px">
+                        <p class="setting-note" style="margin:0 0 4px">Código de un solo uso (mostralo solo al soporte):</p>
+                        <strong id="soporte-codigo-valor" style="font-size:24px;letter-spacing:4px"></strong>
+                        <p class="setting-note" id="soporte-codigo-expira" style="margin:4px 0 0"></p>
+                    </div>
+                    <div id="soporte-lista" style="margin-top:14px"></div>
+                </div>
+
                 <div>
                     <h2 class="panel-title">Aplicación</h2>
                     <div class="setting-row">
@@ -7634,6 +7661,8 @@
                 if (!staff) pintarMiPlan();
                 const panelDatos = document.getElementById('panel-datos');
                 if (panelDatos) panelDatos.classList.toggle('hidden', staff);
+                const panelSoporte = document.getElementById('panel-soporte');
+                if (panelSoporte) panelSoporte.classList.toggle('hidden', staff);
             }
 
             async function cargarTodo() {
@@ -7652,6 +7681,7 @@
                 }));
                 pintarSecciones();
                 await inicializarVaultFinanzas();
+                await cargarSoporte();
             }
 
             // ── I128 · bóveda de Finanzas (PIN de 4 dígitos) ───────────────
@@ -7875,6 +7905,199 @@
 
 
             // ── pintado de placeholders (I6b/I6c los reemplazan) ──
+            // ── I129 · solicitudes/códigos de soporte (owner) ───────────────
+            var soporteCargando = false;
+
+            function soporteFecha(valor) {
+                if (!valor) return '—';
+                try {
+                    return new Intl.DateTimeFormat('es-AR', {
+                        dateStyle: 'short', timeStyle: 'short',
+                        timeZone: 'America/Argentina/Buenos_Aires'
+                    }).format(new Date(valor));
+                } catch (error) { return String(valor); }
+            }
+
+            function soporteMensaje(error) {
+                var t = String((error && error.message) || '');
+                if (/motivo_invalido/i.test(t)) return 'El motivo debe tener entre 10 y 200 caracteres.';
+                if (/scope_invalido/i.test(t)) return 'El alcance elegido no es válido.';
+                if (/sin_permisos/i.test(t)) return 'Solo la dueña puede gestionar soporte.';
+                if (/sin_sesion/i.test(t)) return 'Tu sesión venció. Volvé a ingresar.';
+                if (/PGRST202|does not exist|could not find/i.test(t)) return 'El módulo de soporte todavía no está aplicado en la base.';
+                return 'No se pudo completar la operación de soporte.';
+            }
+
+            function soporteBoton(texto, clase, alClick) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = clase;
+                b.textContent = texto;
+                b.addEventListener('click', alClick);
+                return b;
+            }
+
+            function pintarSoporte(datos) {
+                var cont = $('soporte-lista');
+                if (!cont) return;
+                cont.textContent = '';
+                var solicitudes = (datos && datos.solicitudes) || [];
+                var codigos = (datos && datos.codigos) || [];
+                var estados = {
+                    pendiente: 'Pendiente', aprobada: 'Aprobada',
+                    rechazada: 'Rechazada', revocada: 'Revocada', expirada: 'Expirada'
+                };
+
+                solicitudes.forEach(function (r) {
+                    var caja = document.createElement('div');
+                    caja.className = 'setting-row';
+                    var info = document.createElement('div');
+                    var titulo = document.createElement('p');
+                    titulo.className = 'setting-label';
+                    titulo.textContent = 'Solicitud · ' + (r.scope === 'write_acotado' ? 'cambios acotados' : 'solo lectura');
+                    var motivo = document.createElement('p');
+                    motivo.className = 'setting-note';
+                    motivo.textContent = r.motivo || '';
+                    var estado = document.createElement('p');
+                    estado.className = 'setting-note';
+                    estado.textContent = (estados[r.estado] || r.estado) + ' · vence ' + soporteFecha(r.expira_en);
+                    info.appendChild(titulo);
+                    info.appendChild(motivo);
+                    info.appendChild(estado);
+                    caja.appendChild(info);
+                    if (r.estado === 'pendiente' || r.estado === 'aprobada') {
+                        caja.appendChild(soporteBoton('Revocar', 'btn btn-sm btn-peligro', function () {
+                            revocarSoporte('solicitud', r.id);
+                        }));
+                    }
+                    cont.appendChild(caja);
+                });
+
+                codigos.forEach(function (c) {
+                    var caja = document.createElement('div');
+                    caja.className = 'setting-row';
+                    var info = document.createElement('div');
+                    var titulo = document.createElement('p');
+                    titulo.className = 'setting-label';
+                    titulo.textContent = 'Código · ' + (c.scope === 'write_acotado' ? 'cambios acotados' : 'solo lectura');
+                    var motivo = document.createElement('p');
+                    motivo.className = 'setting-note';
+                    motivo.textContent = c.motivo || '';
+                    var estado = document.createElement('p');
+                    estado.className = 'setting-note';
+                    estado.textContent = (c.usado ? 'Usado' : c.revocado ? 'Revocado' : 'Disponible') + ' · vence ' + soporteFecha(c.expira_en);
+                    info.appendChild(titulo);
+                    info.appendChild(motivo);
+                    info.appendChild(estado);
+                    caja.appendChild(info);
+                    if (!c.usado && !c.revocado) {
+                        caja.appendChild(soporteBoton('Revocar', 'btn btn-sm btn-peligro', function () {
+                            revocarSoporte('codigo', c.id);
+                        }));
+                    }
+                    cont.appendChild(caja);
+                });
+
+                if (!solicitudes.length && !codigos.length) {
+                    var vacio = document.createElement('p');
+                    vacio.className = 'setting-note';
+                    vacio.textContent = 'No hay solicitudes ni códigos de soporte.';
+                    cont.appendChild(vacio);
+                }
+            }
+
+            async function cargarSoporte() {
+                if (!supabase || !contexto.salonId || contexto.rol !== 'owner' || soporteCargando) return;
+                soporteCargando = true;
+                try {
+                    var res = await supabase.rpc('soporte_mis_solicitudes', { p_salon_id: contexto.salonId });
+                    if (res.error) throw res.error;
+                    pintarSoporte(res.data || {});
+                } catch (error) {
+                    var estado = $('soporte-estado');
+                    if (estado) estado.textContent = soporteMensaje(error);
+                } finally {
+                    soporteCargando = false;
+                }
+            }
+
+            async function solicitarSoporte() {
+                var motivoEl = $('soporte-motivo');
+                var scopeEl = $('soporte-scope');
+                var estado = $('soporte-estado');
+                var motivo = String((motivoEl && motivoEl.value) || '').trim();
+                if (motivo.length < 10 || motivo.length > 200) {
+                    if (estado) estado.textContent = 'El motivo debe tener entre 10 y 200 caracteres.';
+                    return;
+                }
+                if (estado) estado.textContent = 'Enviando solicitud…';
+                try {
+                    var res = await supabase.rpc('soporte_solicitar', {
+                        p_salon_id: contexto.salonId,
+                        p_motivo: motivo,
+                        p_scope: scopeEl ? scopeEl.value : 'read'
+                    });
+                    if (res.error) throw res.error;
+                    if (estado) estado.textContent = 'Solicitud enviada. Vence ' + soporteFecha(res.data && res.data.expira_en) + '.';
+                    if (motivoEl) motivoEl.value = '';
+                    await cargarSoporte();
+                } catch (error) {
+                    if (estado) estado.textContent = soporteMensaje(error);
+                }
+            }
+
+            async function generarCodigoSoporte() {
+                var motivoEl = $('soporte-motivo');
+                var scopeEl = $('soporte-scope');
+                var estado = $('soporte-estado');
+                var motivo = String((motivoEl && motivoEl.value) || '').trim();
+                if (motivo.length < 10 || motivo.length > 200) {
+                    if (estado) estado.textContent = 'El motivo debe tener entre 10 y 200 caracteres.';
+                    return;
+                }
+                if (estado) estado.textContent = 'Generando código…';
+                try {
+                    var res = await supabase.rpc('soporte_generar_codigo', {
+                        p_salon_id: contexto.salonId,
+                        p_motivo: motivo,
+                        p_scope: scopeEl ? scopeEl.value : 'read'
+                    });
+                    if (res.error) throw res.error;
+                    var data = res.data || {};
+                    var caja = $('soporte-codigo-caja');
+                    if (caja) caja.classList.remove('hidden');
+                    if ($('soporte-codigo-valor')) $('soporte-codigo-valor').textContent = data.codigo || '—';
+                    if ($('soporte-codigo-expira')) $('soporte-codigo-expira').textContent = 'Vence ' + soporteFecha(data.expira_en) + ' · un solo uso';
+                    if (estado) estado.textContent = 'Código generado. Mostralo solo al soporte.';
+                    await cargarSoporte();
+                } catch (error) {
+                    if (estado) estado.textContent = soporteMensaje(error);
+                }
+            }
+
+            async function revocarSoporte(tipo, id) {
+                if (!window.confirm('¿Revocar este acceso de soporte?')) return;
+                try {
+                    var res = await supabase.rpc('soporte_revocar', tipo === 'solicitud'
+                        ? { p_solicitud_id: id, p_codigo_id: null }
+                        : { p_solicitud_id: null, p_codigo_id: id });
+                    if (res.error) throw res.error;
+                    var estado = $('soporte-estado');
+                    if (estado) estado.textContent = 'Acceso revocado.';
+                    await cargarSoporte();
+                } catch (error) {
+                    var estado2 = $('soporte-estado');
+                    if (estado2) estado2.textContent = soporteMensaje(error);
+                }
+            }
+
+            (function conectarSoporte() {
+                var solicitar = $('soporte-solicitar');
+                if (solicitar) solicitar.addEventListener('click', solicitarSoporte);
+                var generar = $('soporte-generar-codigo');
+                if (generar) generar.addEventListener('click', generarCodigoSoporte);
+            })();
+
             function pintarEsqueleto(contenedor, filas) {
                 contenedor.innerHTML = '';
                 for (let i = 0; i < (filas || 3); i++) {

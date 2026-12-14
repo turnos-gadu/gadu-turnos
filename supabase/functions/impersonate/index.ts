@@ -37,6 +37,12 @@ const MAX_POR_HORA = Number.isFinite(MAX_POR_HORA_RAW) && MAX_POR_HORA_RAW > 0
   ? Math.floor(MAX_POR_HORA_RAW)
   : 10;
 
+// I129: la impersonación queda cerrada hasta que el Tramo 2 implemente la
+// ventana real de 15 min con token/consola de soporte. Así no se puede saltar
+// el flujo de solicitudes/códigos invocando esta Edge directamente.
+const SOPORTE_TEMPORAL_HABILITADO =
+  Deno.env.get("SOPORTE_TEMPORAL_HABILITADO") === "true";
+
 
 // Si el proyecto usa un dominio propio, sobreescribir con:
 //   supabase secrets set ADMIN_ORIGINS="https://gaduturnos.vercel.app,https://eli-agenda-nails.vercel.app,https://elinails.github.io"
@@ -156,6 +162,11 @@ Deno.serve(async (req: Request) => {
   if (aal !== "aal2") {
     console.warn("impersonate · se requiere AAL2:", adminUser.id);
     return responder({ error: "se_requiere_2fa" }, 403, cors);
+  }
+
+  if (!SOPORTE_TEMPORAL_HABILITADO) {
+    console.warn("impersonate bloqueado hasta sesion temporal I130:", adminUser.id);
+    return responder({ error: "soporte_temporal_pendiente" }, 403, cors);
   }
 
   // ── Auditoría (nunca hacer fallar la request por un error de auditoría) ──
