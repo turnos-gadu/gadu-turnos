@@ -2,9 +2,9 @@
 // Red primero; cache como respaldo. Precarga el shell para que la app abra
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
-// GADU v32: bump por los documentos legales y sus rutas limpias.
+// GADU v33: bump por Sentry local, CSP y assets cacheados.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v32';
+const CACHE = 'gadu-turnos-v33';
 const SHELL = [
     './',
     'index.html',
@@ -16,6 +16,8 @@ const SHELL = [
     'cookies.html',
     'aviso-legal.html',
     'legal.css',
+    'sentry-init.js',
+    'vendor/sentry.browser.min.js',
     'styles.css',
     'gadu-temas.css',
     'logo azul gadu para fondo blanco.png',
