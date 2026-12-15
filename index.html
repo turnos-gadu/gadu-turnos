@@ -9771,26 +9771,61 @@
                 return hh + ':' + mm;
             }
 
-            function buscarSolapamiento(turno) {
+            async function buscarSolapamiento(turno, staffId) {
                 const inicio = minutosDeHora(turno.time);
                 if (inicio == null) return null;
                 const fin = inicio + duracionDeTurno(turno);
                 const idActual = appointmentIdInput.value;
+                const staffObjetivo = staffId || contexto.userId;
                 for (let i = 0; i < cache.length; i++) {
                     const otro = cache[i];
                     if (String(otro.id) === String(idActual)) continue;
                     if (otro.date !== turno.date) continue;
                     if (otro.status === 'cancelled') continue;
+                    const staffOtro = otro.staffUserId || (esOwner() ? contexto.userId : null);
+                    if (String(staffOtro || '') !== String(staffObjetivo || '')) continue;
                     const inicioOtro = minutosDeHora(otro.time);
                     if (inicioOtro == null) continue;
                     const finOtro = inicioOtro + duracionDeTurno(otro);
                     if (inicio < finOtro && inicioOtro < fin) {
                         return {
+                            tipo: 'turno',
                             nombre: otro.clientName || 'otra clienta',
                             desde: inicioOtro,
                             hasta: finOtro
                         };
                     }
+                }
+                // Bloqueos del profesional seleccionado en esa fecha.
+                const miembro = (store.miembros || []).find(function (m) {
+                    return m.salon_id === contexto.salonId && m.user_id === staffObjetivo;
+                });
+                if (miembro) {
+                    try {
+                        const { data: bloqueos, error } = await supabase
+                            .from('profesional_bloqueos')
+                            .select('hora_inicio, hora_fin, motivo')
+                            .eq('salon_id', contexto.salonId)
+                            .eq('miembro_id', miembro.id)
+                            .eq('fecha', turno.date)
+                            .eq('activo', true);
+                        if (!error) {
+                            for (let i = 0; i < (bloqueos || []).length; i++) {
+                                const bloqueo = bloqueos[i];
+                                const inicioBloqueo = minutosDeHora(bloqueo.hora_inicio);
+                                const finBloqueo = minutosDeHora(bloqueo.hora_fin);
+                                if (inicioBloqueo == null || finBloqueo == null) continue;
+                                if (inicio < finBloqueo && inicioBloqueo < fin) {
+                                    return {
+                                        tipo: 'bloqueo',
+                                        nombre: bloqueo.motivo || '',
+                                        desde: inicioBloqueo,
+                                        hasta: finBloqueo
+                                    };
+                                }
+                            }
+                        }
+                    } catch (error) { /* sin bloqueos disponibles: no impedir guardar */ }
                 }
                 return null;
             }
@@ -9862,11 +9897,18 @@
                     return;
                 }
 
-                const choque = buscarSolapamiento(appointment);
+                const selectStaffTurno = document.getElementById('appointment-staff');
+                const staffElegido = esStaff()
+                    ? contexto.userId
+                    : ((selectStaffTurno && selectStaffTurno.value) || (turnoEditando && turnoEditando.staffUserId) || contexto.userId);
+                const choque = await buscarSolapamiento(appointment, staffElegido);
                 if (choque) {
                     mostrarBanner(
-                        'Ya tenés un turno de ' + horaDesdeMinutos(choque.desde) + ' a ' +
-                        horaDesdeMinutos(choque.hasta) + ' con ' + choque.nombre + '.',
+                        (choque.tipo === 'bloqueo' ? 'Ese horario está bloqueado' : 'Ya tenés un turno') +
+                        ' de ' + horaDesdeMinutos(choque.desde) + ' a ' + horaDesdeMinutos(choque.hasta) +
+                        (choque.tipo === 'bloqueo'
+                            ? (choque.nombre ? ' (' + choque.nombre + ').' : '.')
+                            : ' con ' + choque.nombre + '.'),
                         'error'
                     );
                     return;
@@ -9876,10 +9918,6 @@
                 saveBtn.disabled = true;
                 updateBtn.disabled = true;
                 try {
-                    const selectStaffTurno = document.getElementById('appointment-staff');
-                    const staffElegido = esStaff()
-                        ? contexto.userId
-                        : ((selectStaffTurno && selectStaffTurno.value) || contexto.userId);
 
                     // I101 · en edición se CONSERVA el canje previo (fix P1-1):
                     // price = acordado - puntos ya usados. Nunca se re-canjearon.
@@ -17323,6 +17361,12 @@
             const SEMANA_FIN = 20 * 60;
             const SEMANA_PASO = 15;
             let horariosGrilla = {};
+            // T-01: conservar los rangos exactos de los días que no se tocan.
+            // Si se modifica un día con minutos no alineados a 15, se bloquea la
+            // publicación en lugar de redondear en silencio.
+            let horariosOriginales = {};
+            let diasGrillaTocados = {};
+            let diasPrecisionExacta = {};
 
             function minutosDeHora(valor) {
                 const partes = String(valor || '').split(':');
@@ -17344,13 +17388,29 @@
 
             function prepararGrilla(horarios) {
                 const seleccion = {};
+                horariosOriginales = {};
+                diasGrillaTocados = {};
+                diasPrecisionExacta = {};
                 SEMANA_DIAS.forEach(function (dia) { seleccion[dia] = new Set(); });
                 (horarios || []).forEach(function (h) {
                     if (h.activo === false) return;
                     const dia = Number(h.dia_semana);
                     if (!seleccion[dia]) return;
-                    const inicio = Math.max(SEMANA_INICIO, minutosDeHora(h.hora_inicio) || SEMANA_INICIO);
-                    const fin = Math.min(SEMANA_FIN, minutosDeHora(h.hora_fin) || SEMANA_FIN);
+                    const inicioMin = minutosDeHora(h.hora_inicio);
+                    const finMin = minutosDeHora(h.hora_fin);
+                    if (inicioMin == null || finMin == null) return;
+                    if (!horariosOriginales[dia]) horariosOriginales[dia] = [];
+                    horariosOriginales[dia].push({
+                        dia_semana: dia,
+                        hora_inicio: String(h.hora_inicio).slice(0, 8),
+                        hora_fin: String(h.hora_fin).slice(0, 8),
+                        activo: true
+                    });
+                    if ((inicioMin % SEMANA_PASO) !== 0 || (finMin % SEMANA_PASO) !== 0) {
+                        diasPrecisionExacta[dia] = true;
+                    }
+                    const inicio = Math.max(SEMANA_INICIO, inicioMin);
+                    const fin = Math.min(SEMANA_FIN, finMin);
                     for (let m = Math.ceil(inicio / SEMANA_PASO) * SEMANA_PASO; m < fin; m += SEMANA_PASO) {
                         seleccion[dia].add(m);
                     }
@@ -17361,6 +17421,19 @@
             function leerHorariosGrilla() {
                 const resultado = [];
                 SEMANA_DIAS.forEach(function (dia) {
+                    // Día no tocado: devolver el rango original, aunque no sea
+                    // múltiplo de 15; así abrir/publicar no pierde precisión.
+                    if (!diasGrillaTocados[dia] && horariosOriginales[dia] && horariosOriginales[dia].length) {
+                        horariosOriginales[dia].forEach(function (h) {
+                            resultado.push({
+                                dia_semana: dia,
+                                hora_inicio: h.hora_inicio,
+                                hora_fin: h.hora_fin,
+                                activo: true
+                            });
+                        });
+                        return;
+                    }
                     const horas = Array.from(horariosGrilla[dia] || []).sort(function (a, b) { return a - b; });
                     if (!horas.length) return;
                     let inicio = horas[0];
@@ -17450,6 +17523,7 @@
                         celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) + ' disponible');
                         celda.addEventListener('click', function () {
                             const seleccion = horariosGrilla[dia];
+                            diasGrillaTocados[dia] = true;
                             if (seleccion.has(minuto)) seleccion.delete(minuto);
                             else seleccion.add(minuto);
                             const activo = seleccion.has(minuto);
@@ -17457,7 +17531,12 @@
                             celda.setAttribute('aria-pressed', activo ? 'true' : 'false');
                             celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) + (activo ? ' disponible' : ' no disponible'));
                             const estado = document.getElementById('profesional-estado');
-                            if (estado) estado.textContent = 'Grilla modificada. Publicá el horario para guardarlo.';
+                            if (estado) {
+                                estado.textContent = diasPrecisionExacta[dia]
+                                    ? 'Ese día tiene minutos no alineados a 15. Si lo modificás, no se podrá publicar hasta alinearlo.'
+                                    : 'Grilla modificada. Publicá el horario para guardarlo.';
+                            }
+                            actualizarNotaGrilla();
                         });
                         td.appendChild(celda);
                         tr.appendChild(td);
@@ -17480,12 +17559,55 @@
                     }
                 });
 
-                if (!leerHorariosGrilla().length) {
-                    const nota = document.createElement('p');
-                    nota.className = 'setting-note';
-                    nota.textContent = 'Ninguna franja seleccionada: al publicar, esta profesional queda sin horario.';
+                actualizarNotaGrilla();
+                if (Object.keys(diasPrecisionExacta).length) {
+                    const diasExactos = SEMANA_DIAS.filter(function (dia) {
+                        return diasPrecisionExacta[dia];
+                    }).map(function (dia) { return DIAS_SEMANA[dia]; }).join(', ');
+                    const aviso = document.createElement('p');
+                    aviso.className = 'setting-note';
+                    aviso.textContent = 'Tramos con minutos no múltiplos de 15 en ' + diasExactos +
+                        '. Se conservan si no tocás esos días; si los modificás, no se podrá publicar hasta alinearlos.';
+                    cont.appendChild(aviso);
+                }
+            }
+
+            function actualizarNotaGrilla() {
+                const cont = document.getElementById('profesional-horarios');
+                if (!cont) return;
+                const existente = cont.querySelector('.semana-nota');
+                const vacio = !leerHorariosGrilla().length;
+                if (!vacio) {
+                    if (existente) existente.remove();
+                    return;
+                }
+                let nota = existente;
+                if (!nota) {
+                    nota = document.createElement('p');
+                    nota.className = 'setting-note semana-nota';
                     cont.appendChild(nota);
                 }
+                nota.textContent = 'Ninguna franja seleccionada: al publicar, esta profesional queda sin horario.';
+            }
+
+            function actualizarCeldasGrilla() {
+                const cont = document.getElementById('profesional-horarios');
+                if (!cont) return;
+                Array.from(cont.querySelectorAll('.semana-celda')).forEach(function (celda) {
+                    const dia = Number(celda.dataset.dia);
+                    const minuto = Number(celda.dataset.minuto);
+                    const seleccionada = !!(horariosGrilla[dia] && horariosGrilla[dia].has(minuto));
+                    celda.classList.toggle('seleccionada', seleccionada);
+                    celda.setAttribute('aria-pressed', seleccionada ? 'true' : 'false');
+                    celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) +
+                        (seleccionada ? ' disponible' : ' no disponible'));
+                });
+            }
+
+            function hayDiaExactoModificado() {
+                return SEMANA_DIAS.some(function (dia) {
+                    return !!diasGrillaTocados[dia] && !!diasPrecisionExacta[dia];
+                });
             }
 
             function aplicarPresetHorarios(tipo) {
@@ -17503,7 +17625,9 @@
                     SEMANA_DIAS.forEach(function (dia) { marcarDia(dia, '09:00', '20:00'); });
                 }
                 horariosGrilla = nuevo;
-                pintarHorariosProfesional(leerHorariosGrilla());
+                SEMANA_DIAS.forEach(function (dia) { diasGrillaTocados[dia] = true; });
+                actualizarCeldasGrilla();
+                actualizarNotaGrilla();
                 const estado = document.getElementById('profesional-estado');
                 if (estado) estado.textContent = 'Preset aplicado. Publicá el horario para guardarlo.';
             }
@@ -17512,9 +17636,15 @@
                 const desde = Number((document.getElementById('semana-copiar-desde') || {}).value);
                 const hasta = Number((document.getElementById('semana-copiar-hasta') || {}).value);
                 if (!horariosGrilla[desde] || !horariosGrilla[hasta]) return;
-                horariosGrilla[hasta] = new Set(horariosGrilla[desde]);
-                pintarHorariosProfesional(leerHorariosGrilla());
                 const estado = document.getElementById('profesional-estado');
+                if (diasPrecisionExacta[desde] || diasPrecisionExacta[hasta]) {
+                    if (estado) estado.textContent = 'No se puede copiar: origen o destino tiene minutos no alineados a 15.';
+                    return;
+                }
+                horariosGrilla[hasta] = new Set(horariosGrilla[desde]);
+                diasGrillaTocados[hasta] = true;
+                actualizarCeldasGrilla();
+                actualizarNotaGrilla();
                 if (estado) estado.textContent = 'Día copiado. Publicá el horario para guardarlo.';
             }
 
@@ -17613,6 +17743,13 @@
                 if (!horariosProfesionalCargados) {
                     if (errorEl) {
                         errorEl.textContent = 'No se pudieron cargar los horarios de este profesional. Cerrá y volvé a abrir antes de guardar.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (hayDiaExactoModificado()) {
+                    if (errorEl) {
+                        errorEl.textContent = 'Hay días con tramos que no son múltiplos de 15 y fueron modificados. No se publicó nada; recargá el horario o alineá esos días.';
                         errorEl.classList.remove('hidden');
                     }
                     return;

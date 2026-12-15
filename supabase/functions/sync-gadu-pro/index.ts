@@ -137,8 +137,16 @@ function sanearContrato(datos: Record<string, unknown>): FilaEntitlement | null 
   const source = texto(datos.source);
   if (source !== null && !FUENTES.includes(source)) return null;
 
-  const pro = datos.pro === true;
+  let pro = datos.pro === true;
   const trial = datos.trial === true;
+
+  // T-05 (P0): explicit features.turnos_pro=false disables effective Pro.
+  // Missing features or missing turnos_pro keeps historical compatibility.
+  const features = datos.features;
+  if (features && typeof features === "object" && !Array.isArray(features)) {
+    const featureTurnos = (features as Record<string, unknown>).turnos_pro;
+    if (featureTurnos === false) pro = false;
+  }
 
   const validUntil = fechaIso(datos.valid_until ?? datos.validUntil);
   if (validUntil === undefined) return null;
@@ -162,6 +170,18 @@ function sanearContrato(datos: Record<string, unknown>): FilaEntitlement | null 
 }
 
 /** Pro vigente AHORA según la fila (misma regla que `_gadu_entitlement_pro`). */
+/**
+ * T-04 (P0): only an explicit Control unlink/revocation may empty the cache.
+ * Generic application errors preserve the previous entitlement.
+ */
+function esRevocacionExplicita(detalle: string | null, motivo: string | null): boolean {
+  const d = (detalle || "").trim().toLowerCase();
+  const m = (motivo || "").trim().toLowerCase();
+  if (d === "sin_vinculacion" || d === "sin_beneficio") return true;
+  const revocacion = /^(revocad[oa]|desvinculad[oa]|sin_vinculacion|sin_beneficio)$/;
+  return revocacion.test(d) || revocacion.test(m);
+}
+
 function proVigente(fila: FilaEntitlement, ahora: number = Date.now()): boolean {
   if (!fila.pro) return false;
   if (!fila.valid_until) return true;
@@ -574,7 +594,26 @@ Deno.serve(async (req) => {
   if (respuesta.datos.ok === false) {
     const detalle = texto(respuesta.datos.error);
     const motivo = texto(respuesta.datos.motivo);
-    const vinculacion = detalle === "sin_vinculacion" ? "sin_vinculacion" : "error";
+
+    // T-04 (P0): transient Control application errors must not clear
+    // entitlement_control. Only explicit unlink/revocation clears it.
+    if (!esRevocacionExplicita(detalle, motivo)) {
+      const proCache = cache ? proVigente(cache as FilaEntitlement) : false;
+      return json({
+        ok: true,
+        pro: proCache,
+        es_pro: proCache,
+        plan: cache?.plan ?? null,
+        trial: cache?.trial === true && proCache,
+        source: cache?.source ?? null,
+        valid_until: cache?.valid_until ?? null,
+        actualizado: false,
+        saltado: "control_error",
+        cache: cache ? "conservada" : "sin_cache",
+      }, 200, origen);
+    }
+
+    const vinculacion = "sin_vinculacion";
     const escrito = await escribirCache(
       admin,
       salon.id,
