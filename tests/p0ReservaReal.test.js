@@ -50,8 +50,8 @@ test('i124 · defaults limpios y aprobación revalida horario', () => {
   assert.match(i124, /values\s*\(s\.salon_id, v_cliente_user, v_cliente,/);
 });
 
-test('index · el tornero no promete 09–20 universal', () => {
-  assert.match(index, /no se ofrecerán horarios hasta que agregues al menos uno/);
-  assert.match(index, /fallback explícito/);
-  assert.doesNotMatch(index, /si no agregás ninguno, la reserva usa 09:00–20:00 por defecto/);
+test('index · el tornero usa grilla semanal y no promete 09–20 universal', () => {
+  assert.match(index, /Verde: disponible/);
+  assert.match(index, /semana-leyenda/);
+  assert.doesNotMatch(index, /se usa 09:00–20:00 todos los días/);
 });

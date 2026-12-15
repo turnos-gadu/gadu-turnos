@@ -1,15 +1,8 @@
-'use strict';
-
-/**
- * Tramo 1 · Tornero sin defaults fantasma.
+﻿/**
+ * Tornero · grilla semanal visual sin defaults fantasma.
  *
- * Antes, cada día sin filas se pintaba con una fila 09:00–20:00 tildada y al
- * guardar se materializaba (abría fines de semana). Ahora:
- *   · día sin filas = grupo vacío + nota;
- *   · si la carga de horarios falla, no se permite guardar;
- *   · un tramo inválido (inicio >= fin) se avisa y no se descarta en silencio.
- *
- * Se ejecuta con `node --test "tests/*.test.js"`. No toca red ni base.
+ * La UI ya no usa filas 09–20 por día: pinta una grilla de 15 minutos,
+ * parte de los tramos activos existentes y publica solo lo seleccionado.
  */
 
 const { test } = require('node:test');
@@ -24,7 +17,7 @@ function bloque(desde, hasta) {
   const inicio = html.indexOf(desde);
   assert.ok(inicio > 0, `falta ${desde}`);
   const fin = html.indexOf(hasta, inicio + desde.length);
-  assert.ok(fin > inicio, `falta ${hasta} después de ${desde}`);
+  assert.ok(fin > inicio, `falta ${hasta} despues de ${desde}`);
   return html.slice(inicio, fin);
 }
 
@@ -32,19 +25,20 @@ const render = bloque('function pintarHorariosProfesional(horarios) {', 'async f
 const abrir = bloque('async function abrirProfesionalModal(miembro) {', 'async function guardarProfesionalConfig() {');
 const guardar = bloque('async function guardarProfesionalConfig() {', 'async function pintarBloqueosProfesional(');
 
-test('tornero · día sin filas no se rellena con 09–20 tildado', () => {
-  assert.match(render, /const filas = porDia\[dia\] && porDia\[dia\]\.length \? porDia\[dia\] : \[\];/);
-  assert.doesNotMatch(render, /activo:\s*true/);
-  assert.match(render, /horario-nota/);
-  assert.match(render, /sinTramos/);
-  assert.match(render, /no se ofrecerán horarios hasta que agregues al menos uno/);
-  assert.match(render, /fallback explícito/);
-  assert.match(render, /Sin tramos este día · la reserva lo muestra cerrado\./);
+test('tornero · grilla semanal sin defaults 09–20', () => {
+  assert.match(html, /const SEMANA_PASO = 15;/);
+  assert.match(html, /function prepararGrilla\(horarios\)/);
+  assert.match(render, /semana-celda/);
+  assert.match(render, /Ninguna franja seleccionada: al publicar, esta profesional queda sin horario\./);
+  assert.match(html, /function leerHorariosGrilla\(\)/);
+  assert.match(html, /Verde: disponible/);
 });
 
-test('tornero · agregar un tramo quita la nota de día vacío', () => {
-  assert.match(html, /const nota = grupo\.querySelector\('\.horario-nota'\);/);
-  assert.match(html, /if \(nota\) nota\.remove\(\);/);
+test('tornero · copiar día y publicar', () => {
+  assert.match(html, /function copiarDiaGrilla\(\)/);
+  assert.match(html, /semana-copiar-btn/);
+  assert.match(html, /gadu_publicar_horario_semanal/);
+  assert.match(html, /function aplicarPresetHorarios\(tipo\)/);
 });
 
 test('tornero · si la carga de horarios falla no se puede guardar', () => {
@@ -60,10 +54,9 @@ test('tornero · si la carga de horarios falla no se puede guardar', () => {
   assert.match(guardar, /No se pudieron cargar los horarios de este profesional/);
 });
 
-test('tornero · un tramo inválido se avisa, no se descarta en silencio', () => {
-  assert.match(guardar, /const horariosCrudos = filas\.map/);
-  assert.match(guardar, /h\.hora_inicio >= h\.hora_fin/);
-  assert.match(guardar, /tramo inválido/);
-  assert.match(guardar, /const horarios = horariosCrudos;/);
-  assert.doesNotMatch(guardar, /\.filter\(function \(h\) \{ return h\.hora_inicio < h\.hora_fin; \}\)/);
+test('tornero · la grilla no guarda rangos inválidos', () => {
+  assert.match(guardar, /const horarios = leerHorariosGrilla\(\);/);
+  assert.match(html, /hora_fin: horaDeMinutos\(previo \+ SEMANA_PASO\) \+ ':00'/);
+  assert.match(html, /SEMANA_INICIO = 8 \* 60/);
+  assert.match(html, /SEMANA_FIN = 20 \* 60/);
 });

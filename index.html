@@ -5140,6 +5140,32 @@
         .profesional-config-grid select { min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
         .profesional-config-grid select[multiple] { min-height: 96px; }
         .horario-semana { display: grid; gap: 8px; margin-top: 8px; }
+        .semana-grid-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+        .semana-grid { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 3px; padding: 8px; }
+        .semana-grid th { font-size: 11px; font-weight: 700; color: var(--ink-soft); text-align: center; padding: 4px; }
+        .semana-grid th.semana-hora { width: 58px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .semana-grid td { padding: 0; }
+        .semana-celda {
+            display: block; width: 100%; min-height: 22px; border: 1px solid var(--line);
+            border-radius: 5px; background: var(--surface-2, #f4f1ea); cursor: pointer;
+            color: transparent; font-size: 0; padding: 0;
+        }
+        .semana-celda:hover { border-color: var(--gold); }
+        .semana-celda:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+        .semana-celda.seleccionada { background: #d9efdc; border-color: #72a877; }
+        .semana-celda.seleccionada::after { content: "✓"; display: block; color: #2f6b3a; font-size: 11px; line-height: 20px; }
+        .semana-leyenda { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 8px 0 2px; font-size: 12px; color: var(--ink-soft); }
+        .semana-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+        .semana-color { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.10); }
+        .semana-color.verde { background: #d9efdc; border-color: #72a877; }
+        .semana-color.amarillo { background: #f7e6a8; border-color: #c7a53b; }
+        .semana-color.rojo { background: #f3c6c6; border-color: #c76b6b; }
+        .semana-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; color: var(--ink-soft); }
+        .semana-controles select { min-height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); padding: 4px 7px; }
+        .fc-slot-reservado { background-color: #f7e6a8 !important; border-left-color: #c7a53b !important; color: #5a4520 !important; }
+        .fc-slot-no-disponible { background-color: #f3c6c6 !important; border-left-color: #c76b6b !important; color: #6b353b !important; }
+        .fc-bloqueo { background-color: rgba(199, 107, 107, .24) !important; border-left: 3px solid #c76b6b !important; }
+        .fc-disponible { background-color: rgba(217, 239, 220, .55) !important; }
         .horario-grupo { padding: 7px 0; border-bottom: 1px solid var(--line); }
         .horario-grupo:last-child { border-bottom: 0; }
         .horario-grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
@@ -5684,11 +5710,21 @@
 
         <!-- Calendar View -->
         <div id="calendar-view" class="view-section bg-surface rounded-xl shadow-md p-4 mb-6">
+            <div class="flex justify-end mb-2">
+                <button type="button" id="mi-horario-btn" class="btn-secondary px-4 py-2 rounded-lg font-medium text-sm hidden">
+                    <i class="fas fa-calendar-week mr-2" aria-hidden="true"></i>Mi horario
+                </button>
+            </div>
             <div id="vista-calendario" class="seg seg-cal" role="tablist" aria-label="Vista del calendario">
                 <button type="button" class="nav-tab" data-vista="mes" role="tab" aria-selected="false">Mes</button>
                 <button type="button" class="nav-tab" data-vista="semana" role="tab" aria-selected="false">Semana</button>
                 <button type="button" class="nav-tab" data-vista="dia" role="tab" aria-selected="false">Día</button>
             </div>            <div id="calendar" class="animate-fade-in"></div>
+            <div class="semana-leyenda mt-3" aria-label="Leyenda de la agenda">
+                <span><i class="semana-color amarillo" aria-hidden="true"></i>Reservado / pendiente</span>
+                <span><i class="semana-color rojo" aria-hidden="true"></i>No disponible / bloqueado</span>
+                <span><i class="semana-color verde" aria-hidden="true"></i>Disponible en la grilla semanal</span>
+            </div>
         </div>
         
         <!-- Appointments List View -->
@@ -6733,6 +6769,9 @@
                     <button type="button" id="modal-cancel-btn" class="btn-danger text-sm hidden">
                         <i class="fas fa-ban mr-2" aria-hidden="true"></i> Cancelar turno
                     </button>
+                    <button type="button" id="modal-no-disponible-btn" class="btn-danger text-sm hidden">
+                        <i class="fas fa-lock mr-2" aria-hidden="true"></i> No disponible
+                    </button>
                     <button type="button" id="modal-edit-btn" class="btn-primary px-4 py-2 rounded-lg font-medium text-sm">
                         <i class="fas fa-edit mr-2"></i> Editar
                     </button>
@@ -6954,7 +6993,7 @@
                         <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </div>
-                <div class="profesional-config-grid">
+                <div class="profesional-config-grid" id="profesional-perfil-grid">
                     <label>Nombre visible
                         <input id="profesional-nombre" type="text" maxlength="60">
                     </label>
@@ -6978,11 +7017,23 @@
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
                     Tornero · disponibilidad semanal
                 </p>
-                <p class="setting-note">Estos tramos son los que ve la clienta en la página de reservas: fuera de ellos no se ofrecen turnos. Si no configurás nada, se usa 09:00–20:00 todos los días.</p>
+                <p class="setting-note">Marcá las franjas en que atendés y publicá. Las franjas verdes quedan disponibles en la página de reservas; los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
                 <div class="horario-presets" role="group" aria-label="Horarios rápidos" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="semana">Lun–Vie 9–18 · Sáb 9–13</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="todo">Todos los días 9–20</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="limpiar">Desactivar todos</button>
+                </div>
+                <div class="semana-leyenda" aria-label="Leyenda de estados">
+                    <span><i class="semana-color verde" aria-hidden="true"></i>Verde: disponible</span>
+                    <span><i class="semana-color amarillo" aria-hidden="true"></i>Amarillo: reservado</span>
+                    <span><i class="semana-color rojo" aria-hidden="true"></i>Rojo: no disponible / bloqueado</span>
+                </div>
+                <div class="semana-controles">
+                    <label for="semana-copiar-desde">Copiar</label>
+                    <select id="semana-copiar-desde" aria-label="Día de origen"></select>
+                    <label for="semana-copiar-hasta">a</label>
+                    <select id="semana-copiar-hasta" aria-label="Día de destino"></select>
+                    <button type="button" id="semana-copiar-btn" class="btn-secondary px-3 py-2 rounded-lg text-sm">Copiar día</button>
                 </div>
                 <div id="profesional-horarios" class="horario-semana"></div>
 
@@ -7004,7 +7055,7 @@
                 <p id="profesional-error" class="hidden rounded-lg px-3 py-2 text-sm banner-error" role="alert"></p>
                 <div id="profesional-bloqueos" class="bloqueo-lista"></div>
                 <div class="tema-pagina-barra">
-                    <button type="button" id="profesional-guardar" class="btn-primary px-4 py-2.5 rounded-lg font-medium text-sm">Guardar cambios</button>
+                    <button type="button" id="profesional-guardar" class="btn-primary px-4 py-2.5 rounded-lg font-medium text-sm">Guardar y publicar</button>
                     <button type="button" id="bloqueo-guardar" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Agregar bloqueo</button>
                     <span id="profesional-estado" class="setting-note" role="status" aria-live="polite"></span>
                 </div>
@@ -8435,6 +8486,10 @@
                     rechazar.type = 'button';
                     rechazar.addEventListener('click', function() { rechazarSolicitudApp(sol, rechazar); });
                     acciones.appendChild(aprobar);
+                    const noDisponible = crearNodoSolicitud('button', 'btn-secondary px-4 py-2 rounded-lg font-medium text-sm', 'No disponible');
+                    noDisponible.type = 'button';
+                    noDisponible.addEventListener('click', function() { marcarNoDisponibleSolicitud(sol, noDisponible); });
+                    acciones.appendChild(noDisponible);
                     acciones.appendChild(rechazar);
                     tarjeta.appendChild(acciones);
 
@@ -8596,32 +8651,96 @@
             }
 
             function aprobarSolicitudApp(sol, boton) {
-                pedirConfirmacion(
-                    'Aprobar solicitud',
-                    'Se va a crear un turno confirmado para ' + (sol.cliente_nombre || 'la clienta') +
-                        ' el ' + formatDate(sol.fecha) + ' a las ' + String(sol.hora || '').slice(0, 5) + '.',
-                    'Aprobar',
-                    async function() {
-                        const textoBoton = boton.textContent;
-                        boton.disabled = true;
-                        boton.textContent = 'Aprobando…';
-                        try {
-                            const res = await supabase.rpc('aprobar_solicitud', { p_solicitud: sol.id });
-                            if (res.error) throw res.error;
-                            mostrarBanner('Solicitud aprobada. Turno creado.', 'ok');
-                            await recargar('turnos');
-                            await loadAppointments();
-                            await cargarSolicitudes();
-                            renderSolicitudesModal();
-                        } catch (error) {
-                            console.error('I69 · aprobar solicitud:', error);
-                            mostrarBanner(mensajeErrorSolicitud(error), 'error');
-                        } finally {
-                            boton.disabled = false;
-                            boton.textContent = textoBoton;
-                        }
+                const textoBoton = boton.textContent;
+                boton.disabled = true;
+                boton.textContent = 'Aprobando…';
+                (async function () {
+                    try {
+                        const res = await supabase.rpc('aprobar_solicitud', { p_solicitud: sol.id });
+                        if (res.error) throw res.error;
+                        mostrarBanner('Solicitud aprobada. Turno creado.', 'ok', {
+                            duracion: 9000,
+                            accion: {
+                                texto: 'Deshacer',
+                                alTocar: function () { deshacerAprobacionSolicitud(sol); }
+                            }
+                        });
+                        await recargar('turnos');
+                        await loadAppointments();
+                        await cargarSolicitudes();
+                        renderSolicitudesModal();
+                    } catch (error) {
+                        console.error('I69 · aprobar solicitud:', error);
+                        mostrarBanner(mensajeErrorSolicitud(error), 'error');
+                    } finally {
+                        boton.disabled = false;
+                        boton.textContent = textoBoton;
                     }
-                );
+                })();
+            }
+
+            async function deshacerAprobacionSolicitud(sol) {
+                try {
+                    const res = await supabase.rpc('gadu_deshacer_aprobacion', { p_solicitud_id: sol.id });
+                    if (res.error) throw res.error;
+                    mostrarBanner('Aprobación deshecha. La solicitud volvió a pendiente.', 'ok');
+                    await recargar('turnos');
+                    await loadAppointments();
+                    await cargarSolicitudes();
+                    renderSolicitudesModal();
+                } catch (error) {
+                    console.error('No se pudo deshacer la aprobación:', error);
+                    const texto = String((error && error.message) || '');
+                    mostrarBanner(/undo_vencido/.test(texto)
+                        ? 'Ya pasó la ventana para deshacer.'
+                        : 'No se pudo deshacer. El turno pudo haber sido editado o cerrado.', 'error');
+                }
+            }
+
+            async function marcarNoDisponibleTurno(turno) {
+                try {
+                    const res = await supabase.rpc('gadu_marcar_no_disponible', {
+                        p_solicitud_id: null,
+                        p_turno_id: turno.id,
+                        p_motivo: 'No disponible'
+                    });
+                    if (res.error) throw res.error;
+                    cerrarModal(appointmentModal);
+                    mostrarBanner('Turno marcado como no disponible y bloqueado.', 'ok');
+                    await loadAppointments();
+                    await recargar('turnos');
+                } catch (error) {
+                    console.error('No se pudo marcar el turno como no disponible:', error);
+                    const texto = String((error && (error.message || error.details)) || '');
+                    mostrarBanner(/sin_permisos/.test(texto)
+                        ? 'No tenés permisos para marcar este turno.'
+                        : 'No se pudo marcar el turno como no disponible.', 'error');
+                }
+            }
+
+            async function marcarNoDisponibleSolicitud(sol, boton) {
+                if (boton) boton.disabled = true;
+                try {
+                    const res = await supabase.rpc('gadu_marcar_no_disponible', {
+                        p_solicitud_id: sol.id,
+                        p_turno_id: null,
+                        p_motivo: 'No disponible'
+                    });
+                    if (res.error) throw res.error;
+                    mostrarBanner('Solicitud marcada como no disponible y bloqueada.', 'ok');
+                    await recargar('turnos');
+                    await loadAppointments();
+                    await cargarSolicitudes();
+                    renderSolicitudesModal();
+                } catch (error) {
+                    console.error('No se pudo marcar como no disponible:', error);
+                    const texto = String((error && (error.message || error.details)) || '');
+                    mostrarBanner(/sin_permisos/.test(texto)
+                        ? 'No tenés permisos para marcar esta solicitud.'
+                        : 'No se pudo marcar como no disponible.', 'error');
+                } finally {
+                    if (boton) boton.disabled = false;
+                }
             }
 
             function rechazarSolicitudApp(sol, boton) {
@@ -9881,9 +10000,22 @@
                         pintarSkeletonLista();
                     }
                     cache = await fetchTurnos();
+                    let bloqueosCalendario = [];
+                    try {
+                        const { data: datosBloqueos, error: errorBloqueos } = await supabase
+                            .from('profesional_bloqueos')
+                            .select('id, miembro_id, fecha, hora_inicio, hora_fin, motivo, activo')
+                            .eq('salon_id', contexto.salonId)
+                            .eq('activo', true);
+                        if (!errorBloqueos) bloqueosCalendario = datosBloqueos || [];
+                    } catch (e) { /* el calendario sigue mostrando turnos */ }
                     if (calendar) {
                         calendar.removeAllEvents();
                         cache.forEach(function(appointment) {
+                            const estado = String(appointment.status || '').toLowerCase();
+                            const claseEstado = (estado === 'pending' || estado === 'confirmed')
+                                ? ' fc-slot-reservado'
+                                : ((estado === 'cancelled') ? ' fc-slot-no-disponible' : '');
                             calendar.addEvent({
                                 id: appointment.id,
                                 title: appointment.clientName + ' - ' + appointment.serviceType,
@@ -9898,7 +10030,18 @@
                                     notes: appointment.notes,
                                     status: appointment.status
                                 },
-                                className: 'fc-event-' + appointment.status
+                                className: 'fc-event-' + appointment.status + claseEstado
+                            });
+                        });
+                        bloqueosCalendario.forEach(function(bloqueo) {
+                            calendar.addEvent({
+                                id: 'bloqueo-' + bloqueo.id,
+                                title: 'No disponible' + (bloqueo.motivo ? ': ' + bloqueo.motivo : ''),
+                                start: bloqueo.fecha + 'T' + String(bloqueo.hora_inicio || '').slice(0, 8),
+                                end: bloqueo.fecha + 'T' + String(bloqueo.hora_fin || '').slice(0, 8),
+                                display: 'background',
+                                className: 'fc-bloqueo',
+                                extendedProps: { bloqueoId: bloqueo.id }
                             });
                         });
                     }
@@ -14065,6 +14208,19 @@
 
                 const miembrosBtn = document.getElementById('miembros-btn');
                 if (miembrosBtn) miembrosBtn.addEventListener('click', abrirMiembrosModal);
+                const miHorarioBtn = document.getElementById('mi-horario-btn');
+                if (miHorarioBtn) {
+                    if (esStaff()) {
+                        miHorarioBtn.classList.remove('hidden');
+                        miHorarioBtn.addEventListener('click', function () {
+                            const miembro = (store.miembros || []).find(function (m) {
+                                return m.user_id === contexto.userId;
+                            });
+                            if (miembro) abrirProfesionalModal(miembro);
+                            else mostrarBanner('No se encontró tu membresía en el salón.', 'error');
+                        });
+                    }
+                }
                 const cerrarMiembros = document.getElementById('close-miembros-modal');
                 if (cerrarMiembros) cerrarMiembros.addEventListener('click', function () { cerrarModal(document.getElementById('miembros-modal')); });
                 const miembroForm = document.getElementById('miembro-form');
@@ -17125,12 +17281,14 @@
                         const acciones = document.createElement('div');
                         acciones.className = 'row-actions';
                         const esYo = miembro.user_id && miembro.user_id === contexto.userId;
-                        acciones.appendChild(botonAccion(
-                            'fa-sliders-h',
-                            'Configurar ' + (miembro.nombre || miembro.email || 'profesional'),
-                            function () { abrirProfesionalModal(miembro); }
-                        ));
-                        if (!esYo && miembro.rol !== 'owner') {
+                        if (esOwner() || esYo) {
+                            acciones.appendChild(botonAccion(
+                                'fa-sliders-h',
+                                esYo && esStaff() ? 'Mi horario' : 'Configurar ' + (miembro.nombre || miembro.email || 'profesional'),
+                                function () { abrirProfesionalModal(miembro); }
+                            ));
+                        }
+                        if (esOwner() && !esYo && miembro.rol !== 'owner') {
                             acciones.appendChild(botonAccion(
                                 miembro.activo === false ? 'fa-user-check' : 'fa-user-slash',
                                 (miembro.activo === false ? 'Reactivar ' : 'Desactivar ') + (miembro.email || ''),
@@ -17160,180 +17318,204 @@
             // en ese caso no se permite guardar para no pisar datos existentes.
             let horariosProfesionalCargados = false;
 
-            function crearFilaHorario(dia, h, grupo) {
-                const fila = document.createElement('div');
-                fila.className = 'horario-fila';
-                fila.dataset.dia = String(dia);
+            const SEMANA_DIAS = [1, 2, 3, 4, 5, 6, 0];
+            const SEMANA_INICIO = 8 * 60;
+            const SEMANA_FIN = 20 * 60;
+            const SEMANA_PASO = 15;
+            let horariosGrilla = {};
 
-                const activo = document.createElement('input');
-                activo.type = 'checkbox';
-                activo.checked = h.activo !== false;
-                activo.setAttribute('aria-label', 'Activo ' + DIAS_SEMANA[dia]);
-
-                const inicio = document.createElement('input');
-                inicio.type = 'time';
-                inicio.value = String(h.hora_inicio || '09:00').slice(0, 5);
-                inicio.setAttribute('aria-label', 'Desde ' + DIAS_SEMANA[dia]);
-
-                const fin = document.createElement('input');
-                fin.type = 'time';
-                fin.value = String(h.hora_fin || '20:00').slice(0, 5);
-                fin.setAttribute('aria-label', 'Hasta ' + DIAS_SEMANA[dia]);
-
-                const quitar = document.createElement('button');
-                quitar.type = 'button';
-                quitar.className = 'horario-quitar';
-                quitar.title = 'Quitar tramo';
-                quitar.setAttribute('aria-label', 'Quitar tramo de ' + DIAS_SEMANA[dia]);
-                quitar.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
-                quitar.addEventListener('click', function () {
-                    if (grupo.querySelectorAll('.horario-fila').length <= 1) return;
-                    fila.remove();
-                    actualizarBotonesQuitar(grupo);
-                });
-
-                fila.appendChild(activo);
-                fila.appendChild(inicio);
-                fila.appendChild(fin);
-                fila.appendChild(quitar);
-                return fila;
+            function minutosDeHora(valor) {
+                const partes = String(valor || '').split(':');
+                const h = Number(partes[0]);
+                const m = Number(partes[1]);
+                if (!isFinite(h) || !isFinite(m)) return null;
+                return h * 60 + m;
             }
 
-            function actualizarBotonesQuitar(grupo) {
-                const filas = grupo.querySelectorAll('.horario-fila');
-                filas.forEach(function (fila) {
-                    const boton = fila.querySelector('.horario-quitar');
-                    if (boton) boton.disabled = filas.length <= 1;
-                });
+            function horaDeMinutos(valor) {
+                const h = Math.floor(valor / 60);
+                const m = valor % 60;
+                return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
             }
 
-            function agregarTramoHorario(dia, grupo) {
-                const nota = grupo.querySelector('.horario-nota');
-                if (nota) nota.remove();
-                const fila = crearFilaHorario(dia, {
-                    dia_semana: dia,
-                    hora_inicio: '09:00',
-                    hora_fin: '20:00',
-                    activo: true
-                }, grupo);
-                grupo.appendChild(fila);
-                actualizarBotonesQuitar(grupo);
+            function diaCorto(dia) {
+                return String(DIAS_SEMANA[dia] || '').slice(0, 3);
             }
 
-            /**
-             * I117 · Presets del tornero: cargan la semana completa de una vez.
-             * La reserva pública sólo ofrece los tramos activos de esta grilla.
-             */
-            function aplicarPresetHorarios(tipo) {
-                const cont = document.getElementById('profesional-horarios');
-                if (!cont) return;
-                const planes = {
-                    semana: {
-                        1: { inicio: '09:00', fin: '18:00', activo: true },
-                        2: { inicio: '09:00', fin: '18:00', activo: true },
-                        3: { inicio: '09:00', fin: '18:00', activo: true },
-                        4: { inicio: '09:00', fin: '18:00', activo: true },
-                        5: { inicio: '09:00', fin: '18:00', activo: true },
-                        6: { inicio: '09:00', fin: '13:00', activo: true },
-                        0: { inicio: '09:00', fin: '18:00', activo: false }
-                    },
-                    todo: {
-                        1: { inicio: '09:00', fin: '20:00', activo: true },
-                        2: { inicio: '09:00', fin: '20:00', activo: true },
-                        3: { inicio: '09:00', fin: '20:00', activo: true },
-                        4: { inicio: '09:00', fin: '20:00', activo: true },
-                        5: { inicio: '09:00', fin: '20:00', activo: true },
-                        6: { inicio: '09:00', fin: '20:00', activo: true },
-                        0: { inicio: '09:00', fin: '20:00', activo: true }
-                    },
-                    limpiar: {
-                        1: { inicio: '09:00', fin: '18:00', activo: false },
-                        2: { inicio: '09:00', fin: '18:00', activo: false },
-                        3: { inicio: '09:00', fin: '18:00', activo: false },
-                        4: { inicio: '09:00', fin: '18:00', activo: false },
-                        5: { inicio: '09:00', fin: '18:00', activo: false },
-                        6: { inicio: '09:00', fin: '18:00', activo: false },
-                        0: { inicio: '09:00', fin: '18:00', activo: false }
+            function prepararGrilla(horarios) {
+                const seleccion = {};
+                SEMANA_DIAS.forEach(function (dia) { seleccion[dia] = new Set(); });
+                (horarios || []).forEach(function (h) {
+                    if (h.activo === false) return;
+                    const dia = Number(h.dia_semana);
+                    if (!seleccion[dia]) return;
+                    const inicio = Math.max(SEMANA_INICIO, minutosDeHora(h.hora_inicio) || SEMANA_INICIO);
+                    const fin = Math.min(SEMANA_FIN, minutosDeHora(h.hora_fin) || SEMANA_FIN);
+                    for (let m = Math.ceil(inicio / SEMANA_PASO) * SEMANA_PASO; m < fin; m += SEMANA_PASO) {
+                        seleccion[dia].add(m);
                     }
-                };
-                const plan = planes[tipo];
-                if (!plan) return;
-                cont.textContent = '';
-                [1, 2, 3, 4, 5, 6, 0].forEach(function (dia) {
-                    const grupo = document.createElement('div');
-                    grupo.className = 'horario-grupo';
-                    const cab = document.createElement('div');
-                    cab.className = 'horario-grupo-cab';
-                    const etiqueta = document.createElement('strong');
-                    etiqueta.textContent = DIAS_SEMANA[dia];
-                    cab.appendChild(etiqueta);
-                    const agregar = document.createElement('button');
-                    agregar.type = 'button';
-                    agregar.className = 'horario-agregar';
-                    agregar.textContent = '＋ Agregar tramo';
-                    agregar.addEventListener('click', function () { agregarTramoHorario(dia, grupo); });
-                    cab.appendChild(agregar);
-                    grupo.appendChild(cab);
-                    const conf = plan[dia];
-                    grupo.appendChild(crearFilaHorario(dia, {
-                        dia_semana: dia,
-                        hora_inicio: conf.inicio,
-                        hora_fin: conf.fin,
-                        activo: conf.activo
-                    }, grupo));
-                    actualizarBotonesQuitar(grupo);
-                    cont.appendChild(grupo);
                 });
-                const estado = document.getElementById('profesional-estado');
-                if (estado) estado.textContent = 'Preset aplicado. Guardá para publicarlo.';
+                return seleccion;
+            }
+
+            function leerHorariosGrilla() {
+                const resultado = [];
+                SEMANA_DIAS.forEach(function (dia) {
+                    const horas = Array.from(horariosGrilla[dia] || []).sort(function (a, b) { return a - b; });
+                    if (!horas.length) return;
+                    let inicio = horas[0];
+                    let previo = horas[0];
+                    for (let i = 1; i <= horas.length; i++) {
+                        const actual = horas[i];
+                        if (actual === previo + SEMANA_PASO) { previo = actual; continue; }
+                        resultado.push({
+                            dia_semana: dia,
+                            hora_inicio: horaDeMinutos(inicio) + ':00',
+                            hora_fin: horaDeMinutos(previo + SEMANA_PASO) + ':00',
+                            activo: true
+                        });
+                        if (actual !== undefined) { inicio = actual; previo = actual; }
+                    }
+                });
+                return resultado;
+            }
+
+            function actualizarControlesGrilla() {
+                ['semana-copiar-desde', 'semana-copiar-hasta'].forEach(function (id, indice) {
+                    const select = document.getElementById(id);
+                    if (!select) return;
+                    const valorPrevio = select.value;
+                    select.textContent = '';
+                    SEMANA_DIAS.forEach(function (dia) {
+                        const opt = document.createElement('option');
+                        opt.value = String(dia);
+                        opt.textContent = diaCorto(dia);
+                        select.appendChild(opt);
+                    });
+                    if (valorPrevio && Array.from(select.options).some(function (o) { return o.value === valorPrevio; })) {
+                        select.value = valorPrevio;
+                    } else {
+                        select.value = String(SEMANA_DIAS[Math.min(indice, SEMANA_DIAS.length - 1)]);
+                    }
+                });
             }
 
             function pintarHorariosProfesional(horarios) {
                 const cont = document.getElementById('profesional-horarios');
                 if (!cont) return;
+                horariosGrilla = prepararGrilla(horarios);
                 cont.textContent = '';
-                const porDia = {};
-                (horarios || []).forEach(function (h) {
-                    if (!porDia[h.dia_semana]) porDia[h.dia_semana] = [];
-                    porDia[h.dia_semana].push(h);
+                actualizarControlesGrilla();
+
+                const wrap = document.createElement('div');
+                wrap.className = 'semana-grid-wrap';
+                const tabla = document.createElement('table');
+                tabla.className = 'semana-grid';
+                tabla.setAttribute('role', 'grid');
+                tabla.setAttribute('aria-label', 'Disponibilidad semanal');
+
+                const thead = document.createElement('thead');
+                const trHead = document.createElement('tr');
+                const thHora = document.createElement('th');
+                thHora.className = 'semana-hora';
+                thHora.scope = 'col';
+                thHora.textContent = 'Hora';
+                trHead.appendChild(thHora);
+                SEMANA_DIAS.forEach(function (dia) {
+                    const th = document.createElement('th');
+                    th.scope = 'col';
+                    th.textContent = diaCorto(dia);
+                    th.title = DIAS_SEMANA[dia];
+                    trHead.appendChild(th);
                 });
-                // Si no hay NINGUNA fila, la reserva usa el fallback 09–20;
-                // si hay filas pero falta un día, ese día está cerrado.
-                const sinTramos = !(horarios && horarios.length);
-                [1, 2, 3, 4, 5, 6, 0].forEach(function (dia) {
-                    const grupo = document.createElement('div');
-                    grupo.className = 'horario-grupo';
+                thead.appendChild(trHead);
+                tabla.appendChild(thead);
 
-                    const cab = document.createElement('div');
-                    cab.className = 'horario-grupo-cab';
-                    const etiqueta = document.createElement('strong');
-                    etiqueta.textContent = DIAS_SEMANA[dia];
-                    const agregar = document.createElement('button');
-                    agregar.type = 'button';
-                    agregar.className = 'horario-agregar';
-                    agregar.textContent = '＋ Agregar tramo';
-                    agregar.addEventListener('click', function () { agregarTramoHorario(dia, grupo); });
-                    cab.appendChild(etiqueta);
-                    cab.appendChild(agregar);
-                    grupo.appendChild(cab);
-
-                    // Día sin filas = sin tramos. No se inventan 09–20 tildados:
-                    // eso hacía que guardar abriera fines de semana sin querer.
-                    const filas = porDia[dia] && porDia[dia].length ? porDia[dia] : [];
-                    if (!filas.length) {
-                        const nota = document.createElement('p');
-                        nota.className = 'setting-note horario-nota';
-                        nota.textContent = sinTramos
-                            ? 'Sin tramos cargados · no se ofrecerán horarios hasta que agregues al menos uno. Solo un profesional legado con fallback explícito usa 09:00–20:00.'
-                            : 'Sin tramos este día · la reserva lo muestra cerrado.';
-                        grupo.appendChild(nota);
-                    }
-                    filas.forEach(function (h) {
-                        grupo.appendChild(crearFilaHorario(dia, h, grupo));
+                const tbody = document.createElement('tbody');
+                for (let minuto = SEMANA_INICIO; minuto < SEMANA_FIN; minuto += SEMANA_PASO) {
+                    const tr = document.createElement('tr');
+                    const th = document.createElement('th');
+                    th.className = 'semana-hora';
+                    th.scope = 'row';
+                    th.textContent = horaDeMinutos(minuto);
+                    tr.appendChild(th);
+                    SEMANA_DIAS.forEach(function (dia) {
+                        const td = document.createElement('td');
+                        const celda = document.createElement('button');
+                        celda.type = 'button';
+                        celda.className = 'semana-celda';
+                        celda.dataset.dia = String(dia);
+                        celda.dataset.minuto = String(minuto);
+                        celda.setAttribute('aria-pressed', 'false');
+                        celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) + ' disponible');
+                        celda.addEventListener('click', function () {
+                            const seleccion = horariosGrilla[dia];
+                            if (seleccion.has(minuto)) seleccion.delete(minuto);
+                            else seleccion.add(minuto);
+                            const activo = seleccion.has(minuto);
+                            celda.classList.toggle('seleccionada', activo);
+                            celda.setAttribute('aria-pressed', activo ? 'true' : 'false');
+                            celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) + (activo ? ' disponible' : ' no disponible'));
+                            const estado = document.getElementById('profesional-estado');
+                            if (estado) estado.textContent = 'Grilla modificada. Publicá el horario para guardarlo.';
+                        });
+                        td.appendChild(celda);
+                        tr.appendChild(td);
                     });
-                    actualizarBotonesQuitar(grupo);
-                    cont.appendChild(grupo);
+                    tbody.appendChild(tr);
+                }
+                tabla.appendChild(tbody);
+                wrap.appendChild(tabla);
+                cont.appendChild(wrap);
+
+                // Marcar las celdas ya seleccionadas.
+                const dias = Array.from(cont.querySelectorAll('.semana-celda'));
+                dias.forEach(function (celda) {
+                    const dia = Number(celda.dataset.dia);
+                    const minuto = Number(celda.dataset.minuto);
+                    if (horariosGrilla[dia] && horariosGrilla[dia].has(minuto)) {
+                        celda.classList.add('seleccionada');
+                        celda.setAttribute('aria-pressed', 'true');
+                        celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) + ' disponible');
+                    }
                 });
+
+                if (!leerHorariosGrilla().length) {
+                    const nota = document.createElement('p');
+                    nota.className = 'setting-note';
+                    nota.textContent = 'Ninguna franja seleccionada: al publicar, esta profesional queda sin horario.';
+                    cont.appendChild(nota);
+                }
+            }
+
+            function aplicarPresetHorarios(tipo) {
+                const nuevo = {};
+                SEMANA_DIAS.forEach(function (dia) { nuevo[dia] = new Set(); });
+                function marcarDia(dia, inicio, fin) {
+                    const a = minutosDeHora(inicio);
+                    const b = minutosDeHora(fin);
+                    for (let m = a; m < b; m += SEMANA_PASO) nuevo[dia].add(m);
+                }
+                if (tipo === 'semana') {
+                    [1, 2, 3, 4, 5].forEach(function (dia) { marcarDia(dia, '09:00', '18:00'); });
+                    marcarDia(6, '09:00', '13:00');
+                } else if (tipo === 'todo') {
+                    SEMANA_DIAS.forEach(function (dia) { marcarDia(dia, '09:00', '20:00'); });
+                }
+                horariosGrilla = nuevo;
+                pintarHorariosProfesional(leerHorariosGrilla());
+                const estado = document.getElementById('profesional-estado');
+                if (estado) estado.textContent = 'Preset aplicado. Publicá el horario para guardarlo.';
+            }
+
+            function copiarDiaGrilla() {
+                const desde = Number((document.getElementById('semana-copiar-desde') || {}).value);
+                const hasta = Number((document.getElementById('semana-copiar-hasta') || {}).value);
+                if (!horariosGrilla[desde] || !horariosGrilla[hasta]) return;
+                horariosGrilla[hasta] = new Set(horariosGrilla[desde]);
+                pintarHorariosProfesional(leerHorariosGrilla());
+                const estado = document.getElementById('profesional-estado');
+                if (estado) estado.textContent = 'Día copiado. Publicá el horario para guardarlo.';
             }
 
             async function pintarServiciosProfesional(miembro) {
@@ -17362,9 +17544,19 @@
             }
 
             async function abrirProfesionalModal(miembro) {
+                if (esStaff() && miembro.user_id !== contexto.userId) {
+                    mostrarBanner('Solo podés editar tu propio horario.', 'error');
+                    return;
+                }
                 profesionalEditando = miembro;
                 const titulo = document.getElementById('profesional-modal-titulo');
-                if (titulo) titulo.textContent = 'Configurar ' + (miembro.nombre || miembro.email || 'profesional');
+                if (titulo) titulo.textContent = esStaff()
+                    ? 'Mi horario'
+                    : 'Configurar ' + (miembro.nombre || miembro.email || 'profesional');
+                const perfilGrid = document.getElementById('profesional-perfil-grid');
+                if (perfilGrid) perfilGrid.classList.toggle('hidden', esStaff());
+                const guardarBtn = document.getElementById('profesional-guardar');
+                if (guardarBtn) guardarBtn.textContent = esStaff() ? 'Publicar horario' : 'Guardar y publicar';
                 const campos = {
                     'profesional-nombre': miembro.nombre || '',
                     'profesional-telefono': miembro.telefono_publico || '',
@@ -17402,7 +17594,7 @@
                     }
                 }
 
-                await pintarServiciosProfesional(miembro);
+                if (!esStaff()) await pintarServiciosProfesional(miembro);
                 await pintarBloqueosProfesional(miembro);
                 abrirModal(document.getElementById('profesional-modal'));
             }
@@ -17426,38 +17618,25 @@
                     return;
                 }
 
-                const filas = Array.from(document.querySelectorAll('#profesional-horarios .horario-fila'));
-                const horariosCrudos = filas.map(function (fila) {
-                    return {
-                        dia_semana: Number(fila.dataset.dia),
-                        hora_inicio: fila.querySelectorAll('input[type="time"]')[0].value + ':00',
-                        hora_fin: fila.querySelectorAll('input[type="time"]')[1].value + ':00',
-                        activo: fila.querySelector('input[type="checkbox"]').checked
-                    };
-                });
-                const invalido = horariosCrudos.find(function (h) {
-                    return !/^\d{2}:\d{2}:00$/.test(h.hora_inicio) ||
-                        !/^\d{2}:\d{2}:00$/.test(h.hora_fin) ||
-                        h.hora_inicio >= h.hora_fin;
-                });
-                if (invalido) {
-                    if (errorEl) {
-                        errorEl.textContent = 'El ' + DIAS_SEMANA[invalido.dia_semana] +
-                            ' tiene un tramo inválido (' + String(invalido.hora_inicio).slice(0, 5) +
-                            '–' + String(invalido.hora_fin).slice(0, 5) +
-                            '). El inicio tiene que ser anterior al fin.';
-                        errorEl.classList.remove('hidden');
-                    }
-                    return;
-                }
-                const horarios = horariosCrudos;
+                const horarios = leerHorariosGrilla();
                 const serviciosElegidos = Array.from(
                     (document.getElementById('profesional-servicios') || {}).selectedOptions || []
                 ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
                 const textoBoton = boton ? boton.innerHTML : '';
-                if (boton) { boton.disabled = true; boton.innerHTML = 'Guardando…'; }
+                if (boton) { boton.disabled = true; boton.innerHTML = esStaff() ? 'Publicando…' : 'Guardando…'; }
                 try {
-                    // I122 · una sola RPC transaccional: si algo falla, no queda
+                                        if (esStaff()) {
+                        const resStaff = await supabase.rpc('gadu_publicar_horario_semanal', {
+                            p_miembro_id: profesionalEditando.id,
+                            p_horarios: horarios
+                        });
+                        if (resStaff.error) throw resStaff.error;
+                        if (estado) estado.textContent = 'Publicado';
+                        mostrarBanner('Horario publicado.', 'ok');
+                        await renderMiembros();
+                        return;
+                    }
+// I122 · una sola RPC transaccional: si algo falla, no queda
                     // el nombre/contacto guardado a medias.
                     const res = await supabase.rpc('gadu_guardar_profesional_completo', {
                         p_miembro_id: profesionalEditando.id,
@@ -17654,11 +17833,23 @@
                 const presets = document.querySelectorAll('#profesional-modal [data-preset]');
                 Array.prototype.forEach.call(presets, function (boton) {
                     boton.addEventListener('click', function () {
-                        aplicarPresetHorarios(boton.getAttribute('data-preset'));
+                        const tipo = boton.getAttribute('data-preset');
+                        if (tipo === 'limpiar') {
+                            pedirConfirmacion(
+                                'Limpiar toda la semana',
+                                'Se van a desmarcar todas las franjas. Después tenés que publicar el horario para guardar el cambio.',
+                                'Limpiar',
+                                function () { aplicarPresetHorarios('limpiar'); }
+                            );
+                            return;
+                        }
+                        aplicarPresetHorarios(tipo);
                     });
                 });
                 const bloquear = document.getElementById('bloqueo-guardar');
                 if (bloquear) bloquear.addEventListener('click', guardarBloqueoProfesional);
+                const copiar = document.getElementById('semana-copiar-btn');
+                if (copiar) copiar.addEventListener('click', copiarDiaGrilla);
                 const select = document.getElementById('historial-profesional-select');
                 if (select) select.addEventListener('change', pintarHistorialProfesional);
             })();
@@ -18167,6 +18358,13 @@
                     const puedeCancelar = appointment.status === 'pending' || appointment.status === 'confirmed';
                     cancelarBtn.classList.toggle('hidden', !puedeCancelar);
                     cancelarBtn.onclick = function() { cancelarTurno(appointment); };
+                }
+
+                const noDisponibleBtn = document.getElementById('modal-no-disponible-btn');
+                if (noDisponibleBtn) {
+                    const puedeNoDisponible = appointment.status === 'pending' || appointment.status === 'confirmed';
+                    noDisponibleBtn.classList.toggle('hidden', !puedeNoDisponible);
+                    noDisponibleBtn.onclick = function() { marcarNoDisponibleTurno(appointment); };
                 }
 
                 const liberarBtn = document.getElementById('modal-liberar-btn');

@@ -511,6 +511,10 @@
         if (!select) return;
 
         var lista = Array.isArray(SALON && SALON.profesionales) ? SALON.profesionales.slice() : [];
+        // I133 · solo profesionales con horario publicado (el backend ya
+        // respeta horarios_legacy y devuelve el campo publicado). Si la RPC
+        // vieja no trae el campo, se conserva el comportamiento anterior.
+        lista = lista.filter(function (p) { return !p || p.publicado !== false; });
         PROFESIONALES = lista;
         PROFESIONAL_ETIQUETAS = {};
         select.textContent = '';
