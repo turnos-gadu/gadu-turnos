@@ -8611,6 +8611,8 @@
 
             function mensajeErrorSolicitud(error) {
                 const texto = String((error && (error.message || error.details || error.code)) || '');
+                const errorTurno = mensajeErrorTurnoGuard(error);
+                if (errorTurno) return errorTurno;
                 if (/horario_ocupado/.test(texto)) {
                     return 'Ese horario ya está ocupado. Rechazá la solicitud o coordiná otro horario.';
                 }
@@ -13971,10 +13973,36 @@
             const CATEGORIAS = ['General', 'Insumos', 'Alquiler', 'Servicios', 'Marketing'];
 
             // I37: traduce errores técnicos a algo que la dueña pueda entender.
+            // I137: mensajes claros para los rechazos del guard de turnos.
+            // Se usa en guardado manual de turnos/bloqueos y en la aprobacion.
+            function mensajeErrorTurnoGuard(error) {
+                const texto = String((error && (error.message || error.details || error.code)) || '');
+                const codigo = String((error && (error.code || error.error_code)) || '');
+                const todo = texto + ' ' + codigo;
+                if (/turno_solapado/i.test(todo)) {
+                    return 'Ese horario ya está ocupado. Probá con otro horario o profesional.';
+                }
+                if (/turno_bloqueado/i.test(todo)) {
+                    return 'Ese horario está bloqueado para este profesional. Elegí otro.';
+                }
+                if (/turno_fuera_horario/i.test(todo)) {
+                    return 'Ese horario está fuera del horario publicado. Revisá la grilla o elegí otro.';
+                }
+                if (/profesional_no_disponible/i.test(todo)) {
+                    return 'El profesional no está disponible o no tiene horario activo.';
+                }
+                if (/duracion_invalida/i.test(todo)) {
+                    return 'La duración del turno es incorrecta. Revisá el servicio o la hora.';
+                }
+                return '';
+            }
+
             function mensajeError(error) {
                 const texto = String((error && (error.message || error.error_description)) || '').trim();
                 const codigo = String((error && (error.code || error.error_code)) || '');
                 const todo = texto + ' ' + codigo;
+                const errorTurno = mensajeErrorTurnoGuard(error);
+                if (errorTurno) return errorTurno;
                 if (/failed to fetch|fetch failed|networkerror|load failed|network request failed|network connection/i.test(todo)) {
                     return 'Sin conexión. Revisá internet y volvé a intentar.';
                 }
@@ -17904,8 +17932,9 @@
                     mostrarBanner('Bloqueo agregado.', 'ok');
                     if (profesionalEditando) await pintarBloqueosProfesional(profesionalEditando);
                 } catch (error) {
+                    console.error('No se pudo agregar el bloqueo:', error);
                     if (errorEl) {
-                        errorEl.textContent = 'No se pudo agregar el bloqueo.';
+                        errorEl.textContent = mensajeError(error);
                         errorEl.classList.remove('hidden');
                     }
                 }
