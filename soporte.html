@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Soporte · GADU Turnos</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=8">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=8">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
 <style>
     :root { --ink:#172033; --soft:#5b6475; --line:#e4e7ee; --surface:#fff; --gold:#b08a4f; --bg:#f5f2ec; }
     * { box-sizing:border-box; }
@@ -28,6 +31,11 @@
     .bloque button { margin-top:6px; }
     .error { border:1px solid #e7b8b8; background:#fff4f4; color:#922; border-radius:10px; padding:12px; }
     .oculto { display:none !important; }
+    .soporte-marca { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .soporte-marca img { width:44px; height:44px; object-fit:contain; display:block; }
+    .gadu-emblem-plate { display:inline-flex; padding:4px; border-radius:14px; background:#F7F4EE; }
+    .soporte-marca strong { display:block; font-size:16px; color:var(--ink); }
+    .soporte-marca small { display:block; margin-top:2px; color:var(--soft); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
 </style>
 <link rel="stylesheet" href="/legal.css">
     <script src="/vendor/sentry.browser.min.js" defer></script>
@@ -35,6 +43,15 @@
 </head>
 <body>
 <main>
+    <div class="soporte-marca" aria-label="GADU Turnos">
+        <span class="gadu-emblem-plate">
+            <img src="/gadu-turnos-emblem.png" alt="" width="44" height="44">
+        </span>
+        <div>
+            <strong>GADU Turnos</strong>
+            <small>Soporte tÃ©cnico</small>
+        </div>
+    </div>
     <span class="badge">Sesión de soporte · 15 min</span>
     <h1 id="titulo">Validando acceso…</h1>
     <p id="mensaje">Estamos comprobando la sesión temporal.</p>

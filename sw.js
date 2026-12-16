@@ -2,9 +2,9 @@
 // Red primero; cache como respaldo. Precarga el shell para que la app abra
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
-// GADU v34: bump por calendario semanal visual y acciones de agenda.
+// GADU v35: bump por nuevo emblema naranja/teal, OG y assets PWA.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v34';
+const CACHE = 'gadu-turnos-v35';
 const SHELL = [
     './',
     'index.html',
@@ -20,8 +20,8 @@ const SHELL = [
     'vendor/sentry.browser.min.js',
     'styles.css',
     'gadu-temas.css',
-    'logo azul gadu para fondo blanco.png',
-    'logo blanco gadu para fondo oscuro.png',
+    'gadu-turnos-emblem.png',
+    'og-gadu-turnos.png',
     'icon-192.png',
     'icon-512.png',
     'apple-touch-icon.png',

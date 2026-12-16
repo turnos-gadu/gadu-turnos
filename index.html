@@ -21,16 +21,21 @@
     <meta property="og:title" content="GADU Turnos · Agenda y gestión para tu salón">
     <meta property="og:description" content="Agenda, clientas, servicios, caja y comprobantes. Un solo lugar para hacer crecer tu salón.">
     <meta property="og:url" content="https://gaduturnos.vercel.app/">
-    <meta property="og:image" content="https://gaduturnos.vercel.app/icon-512.png?v=7">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://gaduturnos.vercel.app/og-gadu-turnos.png?v=8">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="GADU Turnos · Agenda y gestión para tu salón">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="GADU Turnos · Agenda y gestión para tu salón">
     <meta name="twitter:description" content="Agenda, clientas, servicios, caja y comprobantes. Un solo lugar para hacer crecer tu salón.">
-    <meta name="twitter:image" content="https://gaduturnos.vercel.app/icon-512.png?v=7">
+    <meta name="twitter:image" content="https://gaduturnos.vercel.app/og-gadu-turnos.png?v=8">
+    <meta name="twitter:image:alt" content="GADU Turnos · Agenda y gestión para tu salón">
     <!-- Favicon & Manifest -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=7">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
-    <link rel="manifest" href="/manifest.json?v=7">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=8">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=8">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
+    <link rel="manifest" href="/manifest.json?v=8">
     <script>
         // A1b/I10: fijar modo y paleta antes del primer render (evita el flash)
         (function () {
@@ -2665,20 +2670,22 @@
         /* Cuando el salón no tiene logo propio, el slot cuadrado muestra el
            wordmark GADU completo (2:1), sin recortarlo en círculo. */
         .brand-logo.logo-marca {
-            width: 88px;
-            height: 44px;
-            min-width: 88px;
-            aspect-ratio: auto;
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            aspect-ratio: 1 / 1;
             object-fit: contain;
-            border-radius: 0;
-            background: transparent;
-            padding: 0;
+            border-radius: 16px;
+            background: #F7F4EE;
+            padding: 6px;
             box-shadow: none;
         }
         .brand-logo-sm.logo-marca {
-            width: 64px;
-            height: 32px;
-            min-width: 64px;
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            padding: 4px;
+            border-radius: 12px;
             margin-bottom: 4px;
         }
         .brand-logo-login {
@@ -2686,13 +2693,16 @@
             margin: 0 auto 4px;
         }
         /* GADU Turnos · logo de marca según día/noche */
-        .gadu-logo { display: block; max-width: 100%; height: auto; }
-        .gadu-logo-dark { display: none; }
-        [data-theme="dark"] .gadu-logo-light { display: none; }
-        [data-theme="dark"] .gadu-logo-dark { display: block; }
-        .gadu-login-logo {
-            width: 210px; max-width: 78%;
-            margin: 0 auto 10px;
+        .gadu-logo { display: block; max-width: 100%; height: auto; object-fit: contain; }
+        .gadu-emblem-plate {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 8px; border-radius: 20px; background: transparent;
+        }
+        [data-theme="dark"] .gadu-emblem-plate { background: #F7F4EE; }
+        .gadu-login-logo { width: 96px; max-width: 40%; height: auto; margin: 0 auto 4px; }
+        .gadu-login-wordmark {
+            margin: 0; font-family: var(--serif, Georgia, serif);
+            font-size: 22px; font-weight: 600; letter-spacing: .02em;
         }
         .sidebar-brand { gap: 0; padding-bottom: 14px; }
         .brand-sub { color: var(--ink-soft); font-size: 13px; margin: 6px 0 0; }
@@ -3270,8 +3280,8 @@
             color: rgba(251, 247, 243, .62);
         }
         .gadu-splash-logo {
-            width: min(230px, 62vw);
-            max-height: 92px;
+            width: min(112px, 34vw);
+            height: auto;
             object-fit: contain;
         }
         [data-theme="light"] #pantalla-carga {
@@ -5564,8 +5574,9 @@
 <body class="min-h-screen vault-bloqueado">
     <!-- I97 · telón opaco: el primer paint nunca muestra login ni app -->
     <div id="pantalla-carga" role="status" aria-live="polite" aria-label="Cargando GADU Turnos">
-        <img class="gadu-logo gadu-logo-light gadu-splash-logo" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="230" height="115" decoding="async">
-        <img class="gadu-logo gadu-logo-dark gadu-splash-logo" src="logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="230" height="115" decoding="async">
+        <span class="gadu-emblem-plate">
+            <img class="gadu-logo gadu-splash-logo" src="/gadu-turnos-emblem.png" alt="" width="96" height="96" decoding="async">
+        </span>
         <div class="carga-spinner" aria-hidden="true"></div>
         <p class="carga-marca">GADU Turnos</p>
         <p class="carga-sub">Cargando tu agenda…</p>
@@ -6652,8 +6663,10 @@
     <div id="auth-screen" class="fixed inset-0 z-[60] hidden flex items-center justify-center modal-overlay">
         <div class="bg-surface rounded-2xl shadow-xl w-full max-w-sm mx-4 p-8">
             <div class="text-center mb-6">
-                <img class="gadu-logo gadu-logo-light gadu-login-logo" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="210" height="105" decoding="async">
-                <img class="gadu-logo gadu-logo-dark gadu-login-logo" src="logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="210" height="105" decoding="async">
+                <span class="gadu-emblem-plate">
+                    <img class="gadu-logo gadu-login-logo" src="/gadu-turnos-emblem.png" alt="" width="96" height="96" decoding="async">
+                </span>
+                <p class="gadu-login-wordmark">GADU Turnos</p>
                 <p class="text-xs text-ink-soft mt-2">Agenda de turnos</p>
             </div>
             <form id="email-auth-form" class="space-y-3">
@@ -7490,9 +7503,7 @@
             // GADU Turnos · logo de plataforma según el tema activo.
             // No se usa para el canvas: ahí manda el logo del salón.
             function logoMarcaPlataforma() {
-                return document.documentElement.dataset.theme === 'dark'
-                    ? 'logo blanco gadu para fondo oscuro.png'
-                    : 'logo azul gadu para fondo blanco.png';
+                return 'gadu-turnos-emblem.png';
             }
 
             // I41: aplica el logo del salon (o el fallback de plataforma) en la UI.

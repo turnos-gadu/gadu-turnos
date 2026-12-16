@@ -48,10 +48,10 @@
     <!-- PWA Meta Tags -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <!-- Favicon & Manifest -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=7">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
-    <link rel="manifest" href="/manifest.json?v=7">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=8">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=8">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
+    <link rel="manifest" href="/manifest.json?v=8">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
     <title>GADU Turnos · SuperAdmin</title>
@@ -515,12 +515,14 @@
             box-shadow: var(--sombra);
         }
         /* GADU Turnos · logo de marca según día/noche */
-        .gadu-logo { display: block; max-width: 100%; height: auto; }
-        .gadu-logo-dark { display: none; }
-        [data-modo="dark"] .gadu-logo-light { display: none; }
-        [data-modo="dark"] .gadu-logo-dark { display: block; }
-        .admin-gadu-logo { width: 178px; margin: 0 0 10px; }
-        .sidebar-marca .admin-gadu-logo { width: 158px; margin-bottom: 8px; }
+        .gadu-logo { display: block; max-width: 100%; height: auto; object-fit: contain; }
+        .gadu-emblem-plate {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 8px; border-radius: 20px; background: transparent;
+        }
+        [data-modo="dark"] .gadu-emblem-plate { background: #F7F4EE; }
+        .admin-gadu-logo { width: 72px; height: 72px; margin: 0 0 8px; }
+        .sidebar-marca .admin-gadu-logo { width: 56px; height: 56px; margin-bottom: 6px; }
         .marca { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; font-weight: 600; letter-spacing: .01em; }
         .marca-sub { display: block; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-subtle); margin-top: 2px; }
         .tarjeta-acceso h1 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin: 22px 0 4px; }
@@ -1547,8 +1549,9 @@
     <section id="vista-login" class="acceso">
         <div class="tarjeta-acceso">
             <div>
-                <img class="gadu-logo gadu-logo-light admin-gadu-logo" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="178" height="89" decoding="async">
-                <img class="gadu-logo gadu-logo-dark admin-gadu-logo" src="logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="178" height="89" decoding="async">
+                <span class="gadu-emblem-plate">
+                    <img class="gadu-logo admin-gadu-logo" src="/gadu-turnos-emblem.png" alt="" width="72" height="72" decoding="async">
+                </span>
                 <span class="marca">GADU Turnos</span>
                 <span class="marca-sub">SuperAdmin</span>
             </div>
@@ -1573,8 +1576,9 @@
     <section id="vista-2fa" class="acceso oculto">
         <div class="tarjeta-acceso">
             <div>
-                <img class="gadu-logo gadu-logo-light admin-gadu-logo" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="178" height="89" decoding="async">
-                <img class="gadu-logo gadu-logo-dark admin-gadu-logo" src="logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="178" height="89" decoding="async">
+                <span class="gadu-emblem-plate">
+                    <img class="gadu-logo admin-gadu-logo" src="/gadu-turnos-emblem.png" alt="" width="72" height="72" decoding="async">
+                </span>
                 <span class="marca">GADU Turnos</span>
                 <span class="marca-sub">SuperAdmin</span>
             </div>
@@ -1610,8 +1614,9 @@
         <div id="sidebar-fondo" class="sidebar-fondo"></div>
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-marca">
-                <img class="gadu-logo gadu-logo-light admin-gadu-logo" src="logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="178" height="89" decoding="async">
-                <img class="gadu-logo gadu-logo-dark admin-gadu-logo" src="logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="178" height="89" decoding="async">
+                <span class="gadu-emblem-plate">
+                    <img class="gadu-logo admin-gadu-logo" src="/gadu-turnos-emblem.png" alt="" width="72" height="72" decoding="async">
+                </span>
                 <span class="marca">GADU Turnos</span>
                 <span class="marca-sub">SuperAdmin</span>
             </div>

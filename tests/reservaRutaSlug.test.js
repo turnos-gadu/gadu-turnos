@@ -44,15 +44,15 @@ test('reservar.html · acepta slug por path y mantiene el query', () => {
 test('reservar.html · assets absolutos para /reservar/<slug>', () => {
   assert.match(html, /href="\/gadu-temas\.css"/);
   assert.match(html, /href="\/index\.html"/);
-  assert.match(html, /src="\/logo azul gadu para fondo blanco\.png"/);
-  assert.match(html, /src="\/logo blanco gadu para fondo oscuro\.png"/);
+  assert.match(html, /src="\/gadu-turnos-emblem\.png"/);
+  assert.doesNotMatch(html, /logo azul gadu|logo blanco gadu/);
   assert.match(html, /logoEl\.src = '\/icon-192\.png';/);
   assert.doesNotMatch(html, /href="gadu-temas\.css"/);
   assert.doesNotMatch(html, /href="index\.html"/);
 });
 
 test('sw.js · /reservar/<slug> y /reservar caen al shell de reservas', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v34';/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v35';/);
   assert.doesNotMatch(sw, /gadu-turnos-v30/);
   assert.ok(sw.includes('/^\\/reservar\\/[^/]+$/'), 'falta el prefijo /reservar/<slug>');
   assert.match(sw, /return 'reservar\.html';/);

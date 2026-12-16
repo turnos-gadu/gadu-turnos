@@ -6,9 +6,25 @@
   <meta name="theme-color" content="#F7F4EE">
   <meta name="robots" content="noindex, nofollow">
   <title>Reservar turno · GADU Turnos</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=7">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7">
+
+  <meta name="description" content="Reserva tu turno online en GADU Turnos.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GADU Turnos">
+  <meta property="og:title" content="Reservar turno · GADU Turnos">
+  <meta property="og:description" content="Elegí servicio, profesional y horario.">
+  <meta property="og:url" content="https://gaduturnos.vercel.app/reservar">
+  <meta property="og:image" content="https://gaduturnos.vercel.app/og-gadu-turnos.png?v=8">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GADU Turnos · Agenda y gestión para tu salón">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Reservar turno · GADU Turnos">
+  <meta name="twitter:description" content="Elegí servicio, profesional y horario.">
+  <meta name="twitter:image" content="https://gaduturnos.vercel.app/og-gadu-turnos.png?v=8">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=8">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=8">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
   <script>
     (function () {
       var TEMAS = ['libreta', 'noir', 'tinta', 'rose', 'bosque', 'pizarra', 'cobalto', 'lavanda', 'violeta', 'durazno', 'fucsia', 'turquesa'];
@@ -57,10 +73,11 @@
     .envoltura { width: min(720px, 100%); margin: 0 auto; padding: 28px 18px 48px; }
     header.cabecera { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
     .marca { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
-    .marca img { width: 148px; max-width: 48vw; height: auto; display: block; }
-    .marca .logo-noche { display: none; }
-    html[data-landing-modo="noche"] .marca .logo-dia { display: none; }
-    html[data-landing-modo="noche"] .marca .logo-noche { display: block; }
+    .marca img { width: 52px; height: 52px; max-width: none; object-fit: contain; display: block; }
+    .gadu-emblem-plate { display: inline-flex; padding: 4px; border-radius: 14px; background: transparent; }
+    html[data-landing-modo="noche"] .gadu-emblem-plate { background: #F7F4EE; }
+    .marca-texto { display: flex; flex-direction: column; line-height: 1.1; }
+    .marca-texto strong { font-size: 16px; letter-spacing: .01em; }
     .marca-sub { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
     .volver { font-size: 13px; color: var(--ink-soft); text-decoration: none; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: 0 10px 30px var(--shadow-color, rgba(18, 30, 60, .06)); }
@@ -184,9 +201,13 @@
   <div class="envoltura">
     <header class="cabecera">
       <a class="marca" href="/index.html" aria-label="GADU Turnos">
-        <img class="logo-dia" src="/logo azul gadu para fondo blanco.png" alt="GADU Turnos" width="148" height="74">
-        <img class="logo-noche" src="/logo blanco gadu para fondo oscuro.png" alt="GADU Turnos" width="148" height="74">
-        <span class="marca-sub">Reservar turno</span>
+        <span class="gadu-emblem-plate">
+          <img src="/gadu-turnos-emblem.png" alt="" width="52" height="52">
+        </span>
+        <span class="marca-texto">
+          <strong>GADU Turnos</strong>
+          <span class="marca-sub">Reservar turno</span>
+        </span>
       </a>
       <a class="volver" href="/index.html">Ir a GADU Turnos</a>
     </header>
