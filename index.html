@@ -7563,7 +7563,10 @@
             // membresia, Postgres podia devolver la de staff y la duena veia la
             // UI de empleada ("GADU"). Ahora se leen todas las filas y gana
             // siempre la de owner activa.
+            let cuentaEpoch = 0;
+
             async function cargarMembresia(user) {
+                const epochMembresia = cuentaEpoch;
                 contexto.userId = user && user.id ? user.id : null;
                 contexto.email = user && user.email ? user.email : '';
                 contexto.rol = null;   // I53: nunca arrastrar un rol previo
@@ -7598,6 +7601,7 @@
                     .order('creado_en', { ascending: true });
                 if (error) throw error;
                 if (!data || !data.length) return { estado: 'ninguna' };
+                    if (epochMembresia !== cuentaEpoch) return { estado: 'obsoleta' };
 
                 // I53: diagnostico. Si hay varias filas es una anomalia de datos:
                 // queda registrada para poder detectarla sin adivinar.
@@ -7677,6 +7681,7 @@
                             .limit(1);
                     }
                     if (!consultaSalon.error && consultaSalon.data && consultaSalon.data.length) {
+                        if (epochMembresia !== cuentaEpoch) return { estado: 'obsoleta' };
                         const salon = consultaSalon.data[0];
                         if (salon.activo === false) {
                             // I42: el superadmin suspendio el salon
@@ -7986,13 +7991,25 @@
                     }
                     var res = await supabase.rpc('vault_desbloquear_pin', { p_salon_id: contexto.salonId, p_pin: pin });
                     if (res.error) throw res.error;
+                    var datoVault = res.data && typeof res.data === 'object' ? res.data : null;
+                    if (!(res.data && res.data.ok === true)) {
+                        if (datoVault && datoVault.motivo === 'vault_bloqueada') {
+                            vaultEstado.bloqueada = true;
+                            if (datoVault.bloqueada_hasta) vaultEstado.bloqueada_hasta = datoVault.bloqueada_hasta;
+                        }
+                        var falloVault = new Error(String((datoVault && (datoVault.motivo || datoVault.error)) || 'pin_invalido'));
+                        falloVault.detalle = datoVault;
+                        throw falloVault;
+                    }
                     vaultDesbloqueada = true;
                     vaultEstado.activa = true;
+                    vaultEstado.bloqueada = false;
+                    vaultEstado.bloqueada_hasta = null;
                     document.body.classList.remove('vault-bloqueado');
                     $('vault-pin').value = '';
                     $('vault-pin-confirm').value = '';
                     cerrarVaultFinanzas();
-                    vaultIniciarTimer(res.data && res.data.expira_en);
+                    vaultIniciarTimer(datoVault.expira_en);
                     await cargarFinanzasDatos();
                     mostrarSeccion('finanzas');
                 } catch (error) {
@@ -8002,7 +8019,13 @@
                         $('vault-submit').textContent = 'Desbloquear';
                         $('vault-confirm-caja').classList.add('hidden');
                     }
-                    errorEl.textContent = vaultErrorTexto(error);
+                    var textoVault = vaultErrorTexto(error);
+                    if (error && error.detalle && error.detalle.motivo === 'pin_invalido' &&
+                        typeof error.detalle.intentos_restantes === 'number') {
+                        textoVault = 'PIN incorrecto. Te quedan ' + error.detalle.intentos_restantes +
+                            (error.detalle.intentos_restantes === 1 ? ' intento.' : ' intentos.');
+                    }
+                    errorEl.textContent = textoVault;
                     errorEl.classList.remove('oculto');
                     $('vault-pin').value = '';
                     $('vault-pin').focus();
@@ -11820,6 +11843,8 @@
             async function iniciarApp(session) {
                 if (appIniciada) return;
                 appIniciada = true;
+                reiniciarEstadoCuenta();
+                const epochInicio = cuentaEpoch;
                 // I96/I97 · hay sesión: autenticación resuelta. El telón queda
                 // visible hasta que la app termine de cargar.
                 authResuelta = true;
@@ -11835,6 +11860,7 @@
                 // sin Finanzas (parpadeo) ni una vista de empleada provisoria.
                 try {
                     let membresia = await cargarMembresia(session && session.user);
+                if (epochInicio !== cuentaEpoch) return;
                     // I53: diagnostico de arranque, sin datos sensibles.
                     console.info('I53 · sesión iniciada:', {
                         rol: contexto.rol,
@@ -11866,6 +11892,7 @@
                             return;
                         }
                         membresia = await cargarMembresia(session && session.user);
+                        if (epochInicio !== cuentaEpoch) return;
                     }
 
                     if (membresia.estado !== 'activa') {
@@ -11890,6 +11917,7 @@
                     // en paralelo mientras se resuelve el plan efectivo.
                     const columnasListas = detectarColumnas();
                     await cargarPlanEfectivo();
+                    if (epochInicio !== cuentaEpoch) return;
                     // I90: paletas Premium regaladas por el SuperAdmin. Depende del
                     // plan (usa esPlanGratis), pero corre en paralelo con arrancar
                     // (lo más lento) y se espera antes de levantar el telón.
@@ -11903,8 +11931,10 @@
                     cargarFlagsApp();
                     document.body.classList.add('app-lista');
                     await arrancar(columnasListas);
+                    if (epochInicio !== cuentaEpoch) return;
                     // Paletas resueltas antes de mostrar la app (evita flash de tema).
                     await paletasListas;
+                    if (epochInicio !== cuentaEpoch) return;
                     mostrarSeccion("agenda");
                     // I98 · sesión válida y app lista: recién acá se libera el
                     // login y se quita login-listo antes de mostrar la app.
@@ -11915,6 +11945,7 @@
                     pintarMiPlan();   // ahora sí hay miembros cargados para el contador
                 } catch (error) {
                     console.error(error);
+                    if (epochInicio !== cuentaEpoch) return;
                     // I86 · si algo falla, no dejamos la pantalla en blanco:
                     // la app se muestra igual (con lo que haya cargado) y el
                     // banner explica el problema.
@@ -12278,6 +12309,7 @@
                 borrarRespaldo();
                 limpiarReintento();
                 cache = [];
+                reiniciarEstadoCuenta();
                 if (calendar) calendar.removeAllEvents();
                 appointmentsList.innerHTML = '';
                 mostrarLogin();
@@ -15045,14 +15077,17 @@
             }
 
             async function cargarPaletasDesbloqueadas() {
+                const epochPaletas = cuentaEpoch;
                 if (!supabase || !contexto.salonId) return;
                 planProPaletas = !esPlanGratis();
                 planPaletasResuelto = true;
                 try {
                     const res = await supabase.rpc('obtener_mis_paletas');
+                    if (epochPaletas !== cuentaEpoch) return;
                     if (res.error) throw res.error;
                     aplicarPaletasDesbloqueadas(res.data);
                 } catch (error) {
+                    if (epochPaletas !== cuentaEpoch) return;
                     // Si i90 todavía no está aplicado, seguimos con los candados
                     // del plan (Pro igual queda libre).
                     console.warn('I90 · no se pudieron leer las paletas desbloqueadas:', error);
@@ -15780,6 +15815,7 @@
             };
 
             async function cargarPlanEfectivo(forzar) {
+                const epochPlan = cuentaEpoch;
                 if (planVigente.cargado && !forzar) return planVigente;
                 planVigente.cargado = true;
                 if (!supabase || !contexto.salonId) {
@@ -15788,6 +15824,7 @@
                 }
                 try {
                     const { data, error } = await supabase.rpc('mi_plan_efectivo');
+                    if (epochPlan !== cuentaEpoch) return planVigente;
                     if (error) throw error;
                     const fila = Array.isArray(data) ? data[0] : data;
                     if (!fila) return planVigente;      // sin membresía: no se toca nada
@@ -15805,14 +15842,17 @@
                     // I115 · Primero el entitlement de Control: si suma Pro, los
                     // candados y las paletas tienen que verlo desde el arranque.
                     await cargarEntitlementControl(forzar === true);
+                    if (epochPlan !== cuentaEpoch) return planVigente;
                     planProPaletas = !esPlanGratis();
                     planPaletasResuelto = true;
                     refrescarCandados();
                 } catch (error) {
+                    if (epochPlan !== cuentaEpoch) return planVigente;
                     planVigente.disponible = false;
                     console.warn('I56 · no se pudo leer mi_plan_efectivo:', error && error.message);
                     // I115: aunque falle el plan local, Control todavía puede sumar Pro.
                     await cargarEntitlementControl(forzar === true);
+                    if (epochPlan !== cuentaEpoch) return planVigente;
                 }
                 return planVigente;
             }
@@ -15822,6 +15862,7 @@
             // apagado, `disponible` queda en false y el plan local manda igual.
             // El Pro de Control nunca reemplaza al local: se suman.
             async function cargarEntitlementControl(forzar) {
+                const epochEntitlement = cuentaEpoch;
                 const control = planVigente.control;
                 if (!supabase || !contexto.salonId) {
                     control.disponible = false;
@@ -15831,6 +15872,7 @@
                 control.cargado = true;
                 try {
                     const { data, error } = await supabase.rpc('mi_entitlement_control');
+                    if (epochEntitlement !== cuentaEpoch) return planVigente.control;
                     if (error) throw error;
                     const fila = Array.isArray(data) ? data[0] : data;
                     if (!fila || fila.ok !== true) {
@@ -15854,6 +15896,7 @@
                     control.motivo = fila.vinculacion || null;
                 } catch (error) {
                     control.disponible = false;
+                    if (epochEntitlement !== cuentaEpoch) return planVigente.control;
                     console.info('I115 · entitlement de GADU Control no disponible:', error && error.message);
                 }
                 return control;
@@ -15877,6 +15920,42 @@
             const REVALIDACION_CONTROL_MS = 10 * 60 * 1000;
             let ultimaRevalidacionFoco = 0;
             let ultimoSyncForzado = 0;
+            function reiniciarEstadoCuenta() {
+                cuentaEpoch += 1;
+                planVigente.cargado = false;
+                planVigente.disponible = true;
+                planVigente.plan = null;
+                planVigente.estado = null;
+                planVigente.motivo = null;
+                planVigente.dias = null;
+                planVigente.trialHasta = null;
+                planVigente.venceEn = null;
+                planVigente.control = {
+                    cargado: false,
+                    disponible: false,
+                    habilitado: false,
+                    vinculado: false,
+                    pro: false,
+                    proEfectivo: false,
+                    plan: null,
+                    trial: false,
+                    source: null,
+                    validUntil: null,
+                    dias: null,
+                    consultadoEn: null,
+                    stale: true,
+                    motivo: null
+                };
+                planProPaletas = false;
+                planPaletasResuelto = false;
+                paletasConcedidas.clear();
+                cache = [];
+                syncGaduProHecho = false;
+                ultimoSyncForzado = 0;
+                ultimaRevalidacionFoco = 0;
+                if (typeof vaultResetLocal === 'function') vaultResetLocal();
+            }
+
 
             function entitlementVencido(control) {
                 if (!control) return false;
@@ -15910,6 +15989,7 @@
                 const control = planVigente.control;
                 if (!control) return;
                 if (!revalidacionEntitlementNecesaria(control)) return;
+                const epochRevalidacion = cuentaEpoch;
 
                 const ahora = Date.now();
                 if (ahora - ultimaRevalidacionFoco < REVALIDACION_FOCO_MS) return;
@@ -15923,12 +16003,15 @@
                 };
                 await cargarEntitlementControl(true);
                 if (!cambioEntitlementVisible(antes)) return;
+                if (epochRevalidacion !== cuentaEpoch) return;
 
                 // Cambió algo visible: se recalcula el plan efectivo y la UI.
                 // Todas las llamadas son de lectura; el server decide el plan.
                 planVigente.cargado = false;
                 await cargarPlanEfectivo(true);
+                if (epochRevalidacion !== cuentaEpoch) return;
                 await pintarMiPlan();
+                if (epochRevalidacion !== cuentaEpoch) return;
                 actualizarBloqueosPro();
             }
 
@@ -16601,6 +16684,7 @@
                 if (syncGaduProHecho && !forzar) return;
                 if (!supabase || contexto.rol !== 'owner') return;
                 syncGaduProHecho = true;
+                const epochSync = cuentaEpoch;
                 if (document.body.classList.contains('modo-soporte')) return;
 
                 const control = planVigente.control;
@@ -16611,6 +16695,7 @@
                     const { data, error } = await supabase.functions.invoke('sync-gadu-pro', {
                         body: { origen: 'turnos', forzar: forzar === true }
                     });
+                    if (epochSync !== cuentaEpoch) return;
                     if (error) throw error;
                     if (data && data.saltado) {
                         console.info('GADU Control · ' + data.saltado);
@@ -16619,6 +16704,7 @@
                     if (toco) {
                         planVigente.cargado = false;
                         await cargarPlanEfectivo(true);
+                        if (epochSync !== cuentaEpoch) return;
                         await pintarMiPlan();
                         actualizarBloqueosPro();
                     }

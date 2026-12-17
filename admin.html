@@ -4629,7 +4629,12 @@
                 if (!res.data || !res.data.token) throw new Error('sin_token');
                 var url = new URL('soporte.html', window.location.href);
                 url.hash = 't=' + encodeURIComponent(res.data.token);
-                var ventana = window.open(url.href, '_blank', 'noopener,noreferrer');
+                // F-05: con noopener/noreferrer window.open devuelve null aunque abra la pestaña.
+                // Abrimos sin esas opciones para poder detectar bloqueo real y anular opener al instante.
+                var ventana = window.open(url.href, '_blank');
+                if (ventana) {
+                    try { ventana.opener = null; } catch (error) { /* pestaña ya cerrada o no accesible */ }
+                }
                 if (!ventana) {
                     // Evita dejar una sesión activa si el navegador bloqueó la pestaña.
                     try {
