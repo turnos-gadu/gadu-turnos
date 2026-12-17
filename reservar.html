@@ -231,6 +231,7 @@
         <p class="pasos-intro">Elegí servicio, profesional y horario. Solo te pedimos nombre y WhatsApp.</p>
 
         <form id="reserva-form" novalidate>
+          <p id="profesional-aviso" class="aviso oculto" role="status"></p>
           <section class="paso" id="paso-servicio">
             <h2 class="paso-titulo"><span class="paso-num">1</span> ¿Qué te vas a hacer?</h2>
             <div id="servicios" class="chips" role="group" aria-label="Servicios"></div>
@@ -542,6 +543,16 @@
         if (cont) cont.textContent = '';
         if (paso) paso.classList.toggle('oculto', !lista.length || !SALON.multi_staff || lista.length === 1);
 
+        var avisoSinProfesionales = $('profesional-aviso');
+        if (avisoSinProfesionales) {
+          avisoSinProfesionales.textContent = lista.length
+            ? ''
+            : 'Este salón todavía no tiene profesionales con horarios publicados. Escribile al salón para coordinar un turno.';
+          avisoSinProfesionales.classList.toggle('oculto', !!lista.length);
+        }
+        var botonSolicitar = $('reserva-btn');
+        if (!lista.length && botonSolicitar) botonSolicitar.disabled = true;
+
         if (!lista.length) {
           select.disabled = true;
           return;
@@ -850,6 +861,11 @@
         var estado = $('dias-estado');
         var fechaInput = $('reserva-fecha');
         if (!cont || !SALON || !fechaInput) return;
+        if (!PROFESIONALES.length) {
+          cont.textContent = '';
+          if (estado) { estado.textContent = ''; estado.classList.add('oculto'); }
+          return;
+        }
         var servicio = String(($('reserva-servicio') || {}).value || '');
         if (!servicio) return;
         // Al cambiar de servicio/profesional o recargar días, la caché vieja no sirve.
@@ -994,10 +1010,10 @@
 
         if (!slots.length) {
           if (aviso) {
-            aviso.textContent = !configurado
-              ? 'El salón todavía no cargó la disponibilidad de este profesional.'
-              : (cerrado
-                ? 'Ese día el salón no atiende. Elegí otro día.'
+            aviso.textContent = cerrado
+              ? 'Ese día el salón no atiende. Elegí otro día.'
+              : (!configurado
+                ? 'El salón todavía no cargó la disponibilidad de este profesional.'
                 : 'No quedan horarios libres ese día. Probá otro día.');
             aviso.classList.remove('oculto');
           }
@@ -1024,6 +1040,11 @@
         var servicio = String(($('reserva-servicio') || {}).value || '');
         if (!select || !SALON || !fecha || !servicio) {
           if (select) select.textContent = '';
+          if (boton) boton.disabled = true;
+          return;
+        }
+        if (!PROFESIONALES.length) {
+          select.textContent = '';
           if (boton) boton.disabled = true;
           return;
         }

@@ -67,7 +67,7 @@ test('i122 · incluye verificación y rollback comentado', () => {
 
 test('front · guarda con una sola RPC atómica', () => {
   assert.match(guardar, /supabase\.rpc\('gadu_guardar_profesional_completo'/);
-  assert.match(guardar, /p_horarios: horarios/);
+  assert.match(guardar, /p_horarios: publicarHorario \? horarios : null/);
   assert.match(guardar, /p_servicios: serviciosElegidos/);
   assert.match(guardar, /const serviciosElegidos = Array\.from/);
   // Ya no se guarda en tres pasos separados.

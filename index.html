@@ -17345,7 +17345,16 @@
 
             function estadoHorarioMiembro(miembro, horarios) {
                 const filas = (horarios || []).filter(function (h) { return h.miembro_id === miembro.id; });
-                if (filas.some(function (h) { return h.activo !== false; })) return { texto: 'Publicado', clase: 'publicado' };
+                const activas = filas.some(function (h) { return h.activo !== false; });
+                const tieneFlag = Object.prototype.hasOwnProperty.call(miembro, 'horario_publicado_en');
+                if (tieneFlag) {
+                    if (!miembro.horario_publicado_en) return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
+                    if (activas) return { texto: 'Publicado', clase: 'publicado' };
+                    if (!filas.length && miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
+                    return { texto: 'Cerrado', clase: 'cerrado' };
+                }
+                // Compatibilidad mientras i138 no esté aplicada: inferir de filas/legado.
+                if (activas) return { texto: 'Publicado', clase: 'publicado' };
                 if (filas.length) return { texto: 'Cerrado', clase: 'cerrado' };
                 if (miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
                 return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
@@ -17362,15 +17371,26 @@
                 try {
                     let { data, error } = await supabase
                         .from('miembros_salon')
-                        .select('id, user_id, email, nombre, rol, activo, telefono_publico, telefono_publico_visible, color_agenda, horarios_legacy')
+                        .select('id, user_id, email, nombre, rol, activo, telefono_publico, telefono_publico_visible, color_agenda, horarios_legacy, horario_publicado_en')
                         .eq('salon_id', contexto.salonId);
                     if (error) {
-                        const base = await supabase
+                        // Compatibilidad i138: si falta la marca nueva, leer sin ella
+                        // conservando horarios_legacy (i123) antes de caer al select base.
+                        const sinFlag = await supabase
                             .from('miembros_salon')
-                            .select('id, user_id, email, nombre, rol, activo')
+                            .select('id, user_id, email, nombre, rol, activo, telefono_publico, telefono_publico_visible, color_agenda, horarios_legacy')
                             .eq('salon_id', contexto.salonId);
-                        data = base.data;
-                        error = base.error;
+                        if (!sinFlag.error) {
+                            data = sinFlag.data;
+                            error = null;
+                        } else {
+                            const base = await supabase
+                                .from('miembros_salon')
+                                .select('id, user_id, email, nombre, rol, activo')
+                                .eq('salon_id', contexto.salonId);
+                            data = base.data;
+                            error = base.error;
+                        }
                     }
                     if (error) throw error;
                     // Tramo 1: estado de horario para el owner (una sola lectura para todos).
@@ -17679,6 +17699,10 @@
                 if (!cont) return;
                 const existente = cont.querySelector('.semana-nota');
                 const vacio = !leerHorariosGrilla().length;
+                const botonGuardar = document.getElementById('profesional-guardar');
+                if (botonGuardar && !esStaff()) {
+                    botonGuardar.textContent = hayCambiosHorarioEnGrilla() ? 'Guardar y publicar' : 'Guardar perfil';
+                }
                 if (!vacio) {
                     if (existente) existente.remove();
                     return;
@@ -17704,6 +17728,10 @@
                     celda.setAttribute('aria-label', DIAS_SEMANA[dia] + ' ' + horaDeMinutos(minuto) +
                         (seleccionada ? ' disponible' : ' no disponible'));
                 });
+            }
+
+            function hayCambiosHorarioEnGrilla() {
+                return Object.keys(diasGrillaTocados).some(function (dia) { return !!diasGrillaTocados[dia]; });
             }
 
             function hayDiaExactoModificado() {
@@ -17788,7 +17816,7 @@
                 const perfilGrid = document.getElementById('profesional-perfil-grid');
                 if (perfilGrid) perfilGrid.classList.toggle('hidden', esStaff());
                 const guardarBtn = document.getElementById('profesional-guardar');
-                if (guardarBtn) guardarBtn.textContent = esStaff() ? 'Publicar horario' : 'Guardar y publicar';
+                if (guardarBtn) guardarBtn.textContent = esStaff() ? 'Publicar horario' : 'Guardar perfil';
                 const campos = {
                     'profesional-nombre': miembro.nombre || '',
                     'profesional-telefono': miembro.telefono_publico || '',
@@ -17858,6 +17886,9 @@
                 }
 
                 const horarios = leerHorariosGrilla();
+                // T-07: owner sin tocar la grilla guarda solo perfil/servicios.
+                // Staff siempre publica su propio horario.
+                const publicarHorario = esStaff() || hayCambiosHorarioEnGrilla();
                 const serviciosElegidos = Array.from(
                     (document.getElementById('profesional-servicios') || {}).selectedOptions || []
                 ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
@@ -17885,7 +17916,7 @@
                             p_telefono: telefono,
                             p_visible: visible,
                             p_color: color,
-                            p_horarios: horarios,
+                            p_horarios: publicarHorario ? horarios : null,
                             p_servicios: serviciosElegidos
                         });
                         if (res.error) throw res.error;
@@ -17917,7 +17948,7 @@
                     }
                 }
 
-                if (horarios.length === 0) {
+                if (publicarHorario && horarios.length === 0) {
                     pedirConfirmacion(
                         'Publicar semana vacía',
                         'La agenda quedará cerrada; ¿publicar igual?',

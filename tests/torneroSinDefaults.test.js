@@ -62,7 +62,7 @@ test('tornero · la grilla no guarda rangos inválidos', () => {
 });
 
 test('tramo 1 · publicar semana vacía pide confirmación explícita', () => {
-  assert.match(guardar, /if \(horarios\.length === 0\)/);
+  assert.match(guardar, /if \(publicarHorario && horarios\.length === 0\)/);
   assert.match(guardar, /pedirConfirmacion\(/);
   assert.match(guardar, /La agenda quedará cerrada; ¿publicar igual\?/);
   assert.match(guardar, /Publicar semana vacía/);
@@ -76,4 +76,12 @@ test('tramo 1 · preset rápido solo precarga y no autopublica', () => {
   const helper = bloque('async function abrirMiHorarioPropio(conPreset) {', 'function estadoHorarioMiembro(');
   assert.match(helper, /aplicarPresetHorarios\('semana'\)/);
   assert.doesNotMatch(helper, /gadu_publicar_horario_semanal|gadu_guardar_profesional_completo|guardarProfesionalConfig\(/);
+});
+
+test('tramo 2 · owner sin tocar la grilla guarda solo perfil (p_horarios null)', () => {
+  assert.match(html, /function hayCambiosHorarioEnGrilla\(\)/);
+  assert.match(guardar, /const publicarHorario = esStaff\(\) \|\| hayCambiosHorarioEnGrilla\(\);/);
+  assert.match(guardar, /p_horarios: publicarHorario \? horarios : null/);
+  assert.match(html, /Guardar perfil/);
+  assert.match(html, /Guardar y publicar/);
 });
