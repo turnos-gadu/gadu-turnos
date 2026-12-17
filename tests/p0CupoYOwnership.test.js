@@ -22,7 +22,8 @@ const { join } = require('node:path');
 const RAIZ = join(__dirname, '..');
 const leer = (ruta) => readFileSync(join(RAIZ, ruta), 'utf8');
 
-const SQL_P0 = 'supabase/sql/i116_gadu_p0_cupo_y_ownership.sql';
+const SQL_I116 = 'supabase/sql/i116_gadu_p0_cupo_y_ownership.sql';
+const SQL_I145 = 'supabase/sql/i145_gadu_cupo_con_entitlement.sql';
 
 function cuerpoDeFuncion(sql, firma) {
   const inicio = sql.indexOf(firma);
@@ -42,8 +43,18 @@ test('i116 existe y no es más vieja que la última migración', () => {
   assert.ok(Math.max(...versiones) >= 116, 'i116 quedó por delante de la última migración');
 });
 
+test('i145 existe y no es más vieja que la última migración', () => {
+  const archivos = readdirSync(join(RAIZ, 'supabase', 'sql'));
+  const versiones = archivos
+    .map((nombre) => Number((nombre.match(/^i(\d+)_/) || [])[1]))
+    .filter((numero) => Number.isFinite(numero));
+
+  assert.ok(versiones.includes(145), 'falta supabase/sql/i145_*.sql');
+  assert.ok(Math.max(...versiones) >= 145, 'i145 quedó por delante de la última migración');
+});
+
 test('H1 · el cupo usa plan efectivo y gadu_es_pro (Pro de Control)', () => {
-  const sql = leer(SQL_P0);
+  const sql = leer(SQL_I145);
   const cuerpo = cuerpoDeFuncion(
     sql,
     'create or replace function public.validar_plan_miembro()',
@@ -58,9 +69,37 @@ test('H1 · el cupo usa plan efectivo y gadu_es_pro (Pro de Control)', () => {
   assert.doesNotMatch(cuerpo, /select s\.plan_id into v_plan/);
 });
 
+test('H1 bis · cupo usa límite del plan Pro cuando gadu_es_pro es true por entitlement_control', () => {
+  const sql = leer(SQL_I145);
+  const cuerpo = cuerpoDeFuncion(
+    sql,
+    'create or replace function public.validar_plan_miembro()',
+  );
+
+  // Debe obtener plan_efectivo y limite_empleadas de _saas_plan_efectivo
+  assert.match(cuerpo, /_saas_plan_efectivo\(new\.salon_id\)/);
+  // Si plan efectivo es gratis y gadu_es_pro es true, busca límite en planes where id = 'pro'
+  assert.match(cuerpo, /coalesce\(v_plan, 'gratis'\) = 'gratis'/);
+  assert.match(cuerpo, /public\.gadu_es_pro\(new\.salon_id\)/);
+  assert.match(cuerpo, /from public\.planes p\s+where p\.id = 'pro'/);
+  // No usa salones.plan_id crudo
+  assert.doesNotMatch(cuerpo, /select s\.plan_id into v_plan/);
+});
+
+test('H1 bis · el límite del plan Pro puede ser NULL (sin tope) y no bloquea', () => {
+  const sql = leer(SQL_I145);
+  const cuerpo = cuerpoDeFuncion(
+    sql,
+    'create or replace function public.validar_plan_miembro()',
+  );
+
+  // Si v_limite es null, retorna new sin bloquear
+  assert.match(cuerpo, /if v_limite is null then\s+return new;/);
+});
+
 test('H1 · se conservan las protecciones de seguridad del trigger', () => {
   const cuerpo = cuerpoDeFuncion(
-    leer(SQL_P0),
+    leer(SQL_I145),
     'create or replace function public.validar_plan_miembro()',
   );
 
@@ -81,7 +120,7 @@ test('H1 · se conservan las protecciones de seguridad del trigger', () => {
 
 test('H2 · la ficha y el turno no se atribuyen al aprobador', () => {
   const cuerpo = cuerpoDeFuncion(
-    leer(SQL_P0),
+    leer(SQL_I116),
     'create or replace function public.solicitud_aprobar(p_id bigint)',
   );
 
@@ -100,7 +139,7 @@ test('H2 · la ficha y el turno no se atribuyen al aprobador', () => {
 
 test('H2 · la aprobación conserva locks, revalidación y seña', () => {
   const cuerpo = cuerpoDeFuncion(
-    leer(SQL_P0),
+    leer(SQL_I116),
     'create or replace function public.solicitud_aprobar(p_id bigint)',
   );
 
@@ -118,15 +157,15 @@ test('H2 · la aprobación conserva locks, revalidación y seña', () => {
 });
 
 test('H2 · las columnas quedan nullable y documentadas', () => {
-  const sql = leer(SQL_P0);
+  const sql = leer(SQL_I116);
   assert.match(sql, /alter table public\.clientes alter column user_id drop not null;/);
   assert.match(sql, /alter table public\.turnos\s+alter column user_id drop not null;/);
   assert.match(sql, /comment on column public\.clientes\.user_id/);
   assert.match(sql, /comment on column public\.turnos\.user_id/);
 });
 
-test('el script es transaccional e idempotente', () => {
-  const sql = leer(SQL_P0);
+test('el script i145 es transaccional e idempotente', () => {
+  const sql = leer(SQL_I145);
   assert.match(sql, /^begin;/m);
   assert.match(sql, /^commit;/m);
   assert.match(sql, /notify pgrst, 'reload schema';/);
