@@ -3763,6 +3763,16 @@
             line-height: 1.2;
         }
         .data-meta { margin-top: 2px; font-size: 12.5px; color: var(--ink-soft); }
+        .horario-estado {
+            display: inline-flex; align-items: center; gap: 5px; margin-top: 5px;
+            padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+            background: var(--surface-2, #f4f1ea); color: var(--ink-soft);
+            font-size: 11.5px; font-weight: 600; line-height: 1.5;
+        }
+        .horario-estado::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .horario-estado.publicado::before { background: #2f8a4c; }
+        .horario-estado.cerrado::before { background: #c76b6b; }
+        .horario-estado.sin-publicar::before { background: #c7a53b; }
         .data-value {
             font-size: 13.5px;
             font-weight: 500;
@@ -6610,6 +6620,18 @@
                 <div id="panel-miembros" class="hidden">
                     <h2 class="panel-title">Miembros del salón</h2>
                     <p class="setting-note">Quién puede entrar a la agenda y con qué permisos.</p>
+                    <div id="mi-horario-ajustes" class="rounded-xl border border-line p-4" style="margin: 12px 0 16px; background: var(--surface);">
+                        <p class="setting-label">Mi horario y disponibilidad</p>
+                        <p class="setting-note">Abrí tu propia semana, aplicá un preset si querés y publicalo vos.</p>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button type="button" id="mi-horario-ajustes-btn" class="btn-secondary px-4 py-2 rounded-lg font-medium text-sm">
+                                <i class="fas fa-calendar-week mr-2" aria-hidden="true"></i>Abrir mi horario
+                            </button>
+                            <button type="button" id="mi-horario-preset-btn" class="btn-secondary px-4 py-2 rounded-lg font-medium text-sm">
+                                Usar Lun–Vie 9–18 · Sáb 9–13
+                            </button>
+                        </div>
+                    </div>
                     <div class="flex justify-end mt-3">
                         <button type="button" id="miembros-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">
                             <i class="fas fa-users mr-2" aria-hidden="true"></i> Ver miembros
@@ -7028,7 +7050,7 @@
 
                 <p class="setting-label" style="margin-top:16px">
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
-                    Tornero · disponibilidad semanal
+                    Horarios y disponibilidad
                 </p>
                 <p class="setting-note">Marcá las franjas en que atendés y publicá. Las franjas verdes quedan disponibles en la página de reservas; los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
                 <div class="horario-presets" role="group" aria-label="Horarios rápidos" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">
@@ -14287,17 +14309,16 @@
                 if (miembrosBtn) miembrosBtn.addEventListener('click', abrirMiembrosModal);
                 const miHorarioBtn = document.getElementById('mi-horario-btn');
                 if (miHorarioBtn) {
-                    if (esStaff()) {
+                    if (esStaff() || esOwner()) {
                         miHorarioBtn.classList.remove('hidden');
-                        miHorarioBtn.addEventListener('click', function () {
-                            const miembro = (store.miembros || []).find(function (m) {
-                                return m.user_id === contexto.userId;
-                            });
-                            if (miembro) abrirProfesionalModal(miembro);
-                            else mostrarBanner('No se encontró tu membresía en el salón.', 'error');
-                        });
+                        miHorarioBtn.title = esOwner() ? 'Mi horario y disponibilidad' : 'Mi horario';
+                        miHorarioBtn.addEventListener('click', function () { abrirMiHorarioPropio(false); });
                     }
                 }
+                const miHorarioAjustesBtn = document.getElementById('mi-horario-ajustes-btn');
+                if (miHorarioAjustesBtn) miHorarioAjustesBtn.addEventListener('click', function () { abrirMiHorarioPropio(false); });
+                const miHorarioPresetBtn = document.getElementById('mi-horario-preset-btn');
+                if (miHorarioPresetBtn) miHorarioPresetBtn.addEventListener('click', function () { abrirMiHorarioPropio(true); });
                 const cerrarMiembros = document.getElementById('close-miembros-modal');
                 if (cerrarMiembros) cerrarMiembros.addEventListener('click', function () { cerrarModal(document.getElementById('miembros-modal')); });
                 const miembroForm = document.getElementById('miembro-form');
@@ -17306,6 +17327,30 @@
                 );
             }
 
+            // Tramo 1: acceso directo al propio horario (owner y staff).
+            async function abrirMiHorarioPropio(conPreset) {
+                const miembro = (store.miembros || []).find(function (m) {
+                    return m.user_id === contexto.userId;
+                });
+                if (!miembro) {
+                    mostrarBanner('No se encontró tu membresía en el salón.', 'error');
+                    return;
+                }
+                await abrirProfesionalModal(miembro);
+                // El preset solo precarga la grilla. No guarda ni publica nada.
+                if (conPreset && profesionalEditando && profesionalEditando.id === miembro.id) {
+                    aplicarPresetHorarios('semana');
+                }
+            }
+
+            function estadoHorarioMiembro(miembro, horarios) {
+                const filas = (horarios || []).filter(function (h) { return h.miembro_id === miembro.id; });
+                if (filas.some(function (h) { return h.activo !== false; })) return { texto: 'Publicado', clase: 'publicado' };
+                if (filas.length) return { texto: 'Cerrado', clase: 'cerrado' };
+                if (miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
+                return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
+            }
+
             async function renderMiembros() {
                 const cont = document.getElementById('miembros-list');
                 if (!cont || !supabase) return;
@@ -17317,7 +17362,7 @@
                 try {
                     let { data, error } = await supabase
                         .from('miembros_salon')
-                        .select('id, user_id, email, nombre, rol, activo, telefono_publico, telefono_publico_visible, color_agenda')
+                        .select('id, user_id, email, nombre, rol, activo, telefono_publico, telefono_publico_visible, color_agenda, horarios_legacy')
                         .eq('salon_id', contexto.salonId);
                     if (error) {
                         const base = await supabase
@@ -17328,6 +17373,15 @@
                         error = base.error;
                     }
                     if (error) throw error;
+                    // Tramo 1: estado de horario para el owner (una sola lectura para todos).
+                    let horariosSalon = null;
+                    if (esOwner()) {
+                        const { data: horariosData, error: errorHorarios } = await supabase
+                            .from('profesional_horarios')
+                            .select('miembro_id, activo')
+                            .eq('salon_id', contexto.salonId);
+                        if (!errorHorarios) horariosSalon = horariosData || [];
+                    }
                     cont.innerHTML = '';
                     const filas = data || [];
                     if (!filas.length) {
@@ -17351,6 +17405,15 @@
                             (miembro.activo === false ? ' · inactiva' : '');
                         info.appendChild(titulo);
                         info.appendChild(meta);
+                        if (esOwner()) {
+                            const estadoHorario = horariosSalon === null
+                                ? { texto: 'No se pudo verificar', clase: 'sin-datos' }
+                                : estadoHorarioMiembro(miembro, horariosSalon);
+                            const badgeHorario = document.createElement('span');
+                            badgeHorario.className = 'horario-estado ' + estadoHorario.clase;
+                            badgeHorario.textContent = estadoHorario.texto;
+                            info.appendChild(badgeHorario);
+                        }
                         const valor = document.createElement('div');
                         valor.className = 'data-value';
                         valor.textContent = miembro.rol === 'owner' ? 'OWNER' : 'STAFF';
@@ -17799,57 +17862,71 @@
                     (document.getElementById('profesional-servicios') || {}).selectedOptions || []
                 ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
                 const textoBoton = boton ? boton.innerHTML : '';
-                if (boton) { boton.disabled = true; boton.innerHTML = esStaff() ? 'Publicando…' : 'Guardando…'; }
-                try {
-                                        if (esStaff()) {
-                        const resStaff = await supabase.rpc('gadu_publicar_horario_semanal', {
-                            p_miembro_id: profesionalEditando.id,
-                            p_horarios: horarios
-                        });
-                        if (resStaff.error) throw resStaff.error;
-                        if (estado) estado.textContent = 'Publicado';
-                        mostrarBanner('Horario publicado.', 'ok');
-                        await renderMiembros();
-                        return;
-                    }
-// I122 · una sola RPC transaccional: si algo falla, no queda
-                    // el nombre/contacto guardado a medias.
-                    const res = await supabase.rpc('gadu_guardar_profesional_completo', {
-                        p_miembro_id: profesionalEditando.id,
-                        p_nombre: nombre,
-                        p_telefono: telefono,
-                        p_visible: visible,
-                        p_color: color,
-                        p_horarios: horarios,
-                        p_servicios: serviciosElegidos
-                    });
-                    if (res.error) throw res.error;
-                    if (estado) estado.textContent = 'Guardado ✓';
-                    mostrarBanner('Profesional actualizado.', 'ok');
-                    await renderMiembros();
-                } catch (error) {
-                    console.error('No se pudo guardar el profesional:', error);
-                    if (errorEl) {
-                        const mensaje = String((error && error.message) || '');
-                        const codigo = String((error && error.code) || '');
-                        const faltaRpc = codigo === 'PGRST202' ||
-                            /could not find the function|does not exist|no existe la funci[oó]n/i.test(mensaje);
-                        if (faltaRpc) {
-                            errorEl.textContent = 'Falta aplicar la migración i122 en Supabase. No se guardó nada.';
-                        } else if (/horario_solapado/.test(mensaje)) {
-                            errorEl.textContent = 'Hay tramos horarios superpuestos. No se guardó nada; corregilos antes de reintentar.';
-                        } else if (/horario_invalido/.test(mensaje)) {
-                            errorEl.textContent = 'Hay un tramo con horas inválidas. No se guardó nada.';
-                        } else if (/sin_permisos/.test(mensaje)) {
-                            errorEl.textContent = 'No tenés permisos para editar este profesional.';
-                        } else {
-                            errorEl.textContent = 'No se pudo guardar. Verificá que la migración i122 esté aplicada y reintentá.';
+
+                async function ejecutarGuardado() {
+                    if (boton) { boton.disabled = true; boton.innerHTML = esStaff() ? 'Publicando…' : 'Guardando…'; }
+                    try {
+                        if (esStaff()) {
+                            const resStaff = await supabase.rpc('gadu_publicar_horario_semanal', {
+                                p_miembro_id: profesionalEditando.id,
+                                p_horarios: horarios
+                            });
+                            if (resStaff.error) throw resStaff.error;
+                            if (estado) estado.textContent = 'Publicado';
+                            mostrarBanner('Horario publicado.', 'ok');
+                            await renderMiembros();
+                            return;
                         }
-                        errorEl.classList.remove('hidden');
+                        // I122 · una sola RPC transaccional: si algo falla, no queda
+                        // el nombre/contacto guardado a medias.
+                        const res = await supabase.rpc('gadu_guardar_profesional_completo', {
+                            p_miembro_id: profesionalEditando.id,
+                            p_nombre: nombre,
+                            p_telefono: telefono,
+                            p_visible: visible,
+                            p_color: color,
+                            p_horarios: horarios,
+                            p_servicios: serviciosElegidos
+                        });
+                        if (res.error) throw res.error;
+                        if (estado) estado.textContent = 'Guardado ✓';
+                        mostrarBanner('Profesional actualizado.', 'ok');
+                        await renderMiembros();
+                    } catch (error) {
+                        console.error('No se pudo guardar el profesional:', error);
+                        if (errorEl) {
+                            const mensaje = String((error && error.message) || '');
+                            const codigo = String((error && error.code) || '');
+                            const faltaRpc = codigo === 'PGRST202' ||
+                                /could not find the function|does not exist|no existe la funci[oó]n/i.test(mensaje);
+                            if (faltaRpc) {
+                                errorEl.textContent = 'Falta aplicar la migración i122 en Supabase. No se guardó nada.';
+                            } else if (/horario_solapado/.test(mensaje)) {
+                                errorEl.textContent = 'Hay tramos horarios superpuestos. No se guardó nada; corregilos antes de reintentar.';
+                            } else if (/horario_invalido/.test(mensaje)) {
+                                errorEl.textContent = 'Hay un tramo con horas inválidas. No se guardó nada.';
+                            } else if (/sin_permisos/.test(mensaje)) {
+                                errorEl.textContent = 'No tenés permisos para editar este profesional.';
+                            } else {
+                                errorEl.textContent = 'No se pudo guardar. Verificá que la migración i122 esté aplicada y reintentá.';
+                            }
+                            errorEl.classList.remove('hidden');
+                        }
+                    } finally {
+                        if (boton) { boton.disabled = false; boton.innerHTML = textoBoton; }
                     }
-                } finally {
-                    if (boton) { boton.disabled = false; boton.innerHTML = textoBoton; }
                 }
+
+                if (horarios.length === 0) {
+                    pedirConfirmacion(
+                        'Publicar semana vacía',
+                        'La agenda quedará cerrada; ¿publicar igual?',
+                        'Publicar igual',
+                        ejecutarGuardado
+                    );
+                    return;
+                }
+                await ejecutarGuardado();
             }
 
             async function pintarBloqueosProfesional(miembro) {

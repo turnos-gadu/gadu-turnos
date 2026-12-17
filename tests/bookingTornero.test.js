@@ -85,7 +85,7 @@ test('reservar.html: teléfono local y bio residual', () => {
 
 test('index.html: tornero con presets y textos claros', () => {
   const html = leer('index.html');
-  assert.match(html, /Tornero · disponibilidad semanal/);
+  assert.match(html, /Horarios y disponibilidad/);
   assert.match(html, /data-preset="semana"/);
   assert.match(html, /data-preset="todo"/);
   assert.match(html, /data-preset="limpiar"/);

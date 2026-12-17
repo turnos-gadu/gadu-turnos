@@ -60,3 +60,20 @@ test('tornero · la grilla no guarda rangos inválidos', () => {
   assert.match(html, /SEMANA_INICIO = 8 \* 60/);
   assert.match(html, /SEMANA_FIN = 20 \* 60/);
 });
+
+test('tramo 1 · publicar semana vacía pide confirmación explícita', () => {
+  assert.match(guardar, /if \(horarios\.length === 0\)/);
+  assert.match(guardar, /pedirConfirmacion\(/);
+  assert.match(guardar, /La agenda quedará cerrada; ¿publicar igual\?/);
+  assert.match(guardar, /Publicar semana vacía/);
+  assert.match(guardar, /async function ejecutarGuardado\(\)/);
+});
+
+test('tramo 1 · preset rápido solo precarga y no autopublica', () => {
+  assert.match(html, /id="mi-horario-preset-btn"/);
+  assert.match(html, /Usar Lun–Vie 9–18 · Sáb 9–13/);
+  assert.match(html, /abrirMiHorarioPropio\(true\)/);
+  const helper = bloque('async function abrirMiHorarioPropio(conPreset) {', 'function estadoHorarioMiembro(');
+  assert.match(helper, /aplicarPresetHorarios\('semana'\)/);
+  assert.doesNotMatch(helper, /gadu_publicar_horario_semanal|gadu_guardar_profesional_completo|guardarProfesionalConfig\(/);
+});

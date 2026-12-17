@@ -100,3 +100,15 @@ test('reservar · oculta profesionales sin horario publicado', () => {
   assert.match(reservar, /p\.publicado !== false/);
   assert.match(reservar, /PROFESIONALES = lista/);
 });
+
+test('tramo 1 · owner tiene acceso directo y la lista muestra estado del horario', () => {
+  assert.match(index, /id="mi-horario-ajustes-btn"/);
+  assert.match(index, /if \(esStaff\(\) \|\| esOwner\(\)\)/);
+  assert.match(index, /function estadoHorarioMiembro\(miembro, horarios\)/);
+  assert.match(index, /texto: 'Sin horario publicado'/);
+  assert.match(index, /texto: 'Publicado'/);
+  assert.match(index, /texto: 'Cerrado'/);
+  assert.match(index, /horario-estado/);
+  assert.match(index, /horariosSalon === null/);
+  assert.match(index, /\.from\('profesional_horarios'\)/);
+});
