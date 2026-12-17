@@ -219,7 +219,11 @@
 
       function fechaLegible(fecha, hora) {
         try {
-          var d = new Date(String(fecha) + "T" + String(hora || "00:00"));
+          // La hora que llega de la base es hora de pared de Argentina (UTC-3 fijo).
+          // Sin el offset, JS la interpretaba en la zona local del navegador y al
+          // formatearla en Buenos Aires se corría la hora y a veces el día.
+          var horaTexto = String(hora || "00:00").trim();
+          var d = new Date(String(fecha) + "T" + horaTexto + "-03:00");
           if (isNaN(d.getTime())) return String(fecha) + " " + String(hora || "");
           return new Intl.DateTimeFormat("es-AR", {
             weekday: "short", day: "2-digit", month: "short",
