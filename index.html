@@ -16052,6 +16052,8 @@
             // Gratis (alta nueva) o de Pro (cortesía), así que no se nombra el
             // plan en el mensaje; el chip de arriba ya dice cuál es.
             function avisoEstadoPlan() {
+                // I146: si Control Pro está activo, no mostramos avisos de vencimiento.
+                if (controlProVigente()) return null;
                 if (!planVigente.disponible || !planVigente.estado) return null;
                 // El Plan Gratis no vence: no mostramos trial/vencimiento a
                 // quien trabaja solo. Solo se avisa una suspensión real.
@@ -16606,7 +16608,9 @@
                     ['Clientas', 'Ilimitadas', 'Ilimitadas'],
                     ['Tarjetas de WhatsApp', 'Sí', 'Sí'],
                     ['Finanzas', 'Básicas', 'Completas'],
-                    ['Personas activas', nombrePersonas(gratis.limite_empleadas), nombrePersonas(pro.limite_empleadas)],
+                    // I146: cuando Control Pro está activo, el plan efectivo es Pro.
+                    const limiteEfectivo = controlProVigente() ? actual.limite_empleadas : gratis.limite_empleadas;
+                    ['Personas activas', nombrePersonas(limiteEfectivo), nombrePersonas(pro.limite_empleadas)],
                     ['Publicidad en el inicio', carG.sin_publicidad ? 'Sin publicidad' : 'Sí, sutil',
                                                carP.sin_publicidad ? 'Sin publicidad' : 'Sí, sutil'],
                     ['Link de reservas', carG.reservas_link ? 'Sí' : 'pro', siNo(carP.reservas_link)],

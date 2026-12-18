@@ -94,6 +94,30 @@ test('T1 · ante error conserva el estado previo', () => {
   assert.match(T1, /\.catch\(function \(\) \{ \/\* se conserva el estado previo \*\/ \}\)/);
 });
 
+
+
+test('T1-C · pintarMiPlan usa límite efectivo cuando Control Pro está activo', () => {
+  const html = readFileSync(join(RAIZ, "index.html"), "utf8");
+  // Buscar la definición de limiteEfectivo en el archivo (está dentro de pintarMiPlan)
+  assert.match(html, /const limiteEfectivo = controlProVigente\(\) \? actual\.limite_empleadas : gratis\.limite_empleadas;/);
+  // La fila de "Personas activas" debe usar limiteEfectivo
+  assert.match(html, /\[.Personas activas., nombrePersonas\(limiteEfectivo\)/);
+});
+
+test('T1-C · avisoEstadoPlan retorna null si controlProVigente es true', () => {
+  const html = readFileSync(join(RAIZ, "index.html"), "utf8");
+  // Buscar la función avisoEstadoPlan
+  const idx = html.indexOf("function avisoEstadoPlan()");
+  assert.ok(idx >= 0, "falta function avisoEstadoPlan");
+  const fn = html.slice(idx, html.indexOf("function ", idx + 20));
+  // Debe tener el check de controlProVigente() al inicio
+  assert.match(fn, /if \(controlProVigente\(\)\) return null;/);
+  // Y debe estar ANTES del check de planVigente.disponible
+  const checkIdx = fn.indexOf("if (controlProVigente()");
+  const dispIdx = fn.indexOf("if (!planVigente.disponible");
+  assert.ok(checkIdx >= 0 && dispIdx > checkIdx, "controlProVigente check debe ir antes");
+});
+
 test('T1 · el resto del puente sigue intacto', () => {
   assert.match(html, /supabase\.rpc\('mi_entitlement_control'\)/);
   assert.match(html, /function controlProVigente\(\)/);
