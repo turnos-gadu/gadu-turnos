@@ -97,7 +97,8 @@ test('index · agenda con bloqueos rojos y colores semánticos', () => {
 });
 
 test('reservar · oculta profesionales sin horario publicado', () => {
-  assert.match(reservar, /p\.publicado !== false/);
+  // I147: el filtro ahora exige publicado === true
+  assert.match(reservar, /p\.publicado === true/);
   assert.match(reservar, /PROFESIONALES = lista/);
 });
 

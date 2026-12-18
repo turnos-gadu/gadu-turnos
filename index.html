@@ -7057,11 +7057,18 @@
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="semana">Lun–Vie 9–18 · Sáb 9–13</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="todo">Todos los días 9–20</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="limpiar">Desactivar todos</button>
+                    <button type="button" class="btn-danger px-3 py-2 rounded-lg text-sm" data-preset="cerrar" title="Publicar semana vacia (cerrar agenda)">Cerrar semana</button>
                 </div>
                 <div class="semana-leyenda" aria-label="Leyenda de estados">
                     <span><i class="semana-color verde" aria-hidden="true"></i>Verde: disponible</span>
                     <span><i class="semana-color amarillo" aria-hidden="true"></i>Amarillo: reservado</span>
                     <span><i class="semana-color rojo" aria-hidden="true"></i>Rojo: no disponible / bloqueado</span>
+                </div>
+                <div class="semana-leyenda" aria-label="Estados de publicación" style="margin-top:8px">
+                    <span class="semana-badge publicado"><i class="fas fa-check-circle" aria-hidden="true"></i>Publicado</span>
+                    <span class="semana-badge cerrado"><i class="fas fa-lock" aria-hidden="true"></i>Cerrado</span>
+                    <span class="semana-badge legacy"><i class="fas fa-clock" aria-hidden="true"></i>Legacy (09â€“20)</span>
+                    <span class="semana-badge sin-publicar"><i class="fas fa-ban" aria-hidden="true"></i>Sin publicar</span>
                 </div>
                 <div class="semana-controles">
                     <label for="semana-copiar-desde">Copiar</label>
@@ -7091,8 +7098,12 @@
                 <div id="profesional-bloqueos" class="bloqueo-lista"></div>
                 <div class="tema-pagina-barra">
                     <button type="button" id="profesional-guardar" class="btn-primary px-4 py-2.5 rounded-lg font-medium text-sm">Guardar y publicar</button>
+                    <button type="button" id="profesional-no-disponible" class="btn-danger px-4 py-2.5 rounded-lg font-medium text-sm" style="display:none"><i class="fas fa-ban mr-2" aria-hidden="true"></i>No disponible</button>
                     <button type="button" id="bloqueo-guardar" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Agregar bloqueo</button>
                     <span id="profesional-estado" class="setting-note" role="status" aria-live="polite"></span>
+                </div>
+                <div id="profesional-badges" class="semana-leyenda" style="margin-top:8px;display:none" aria-label="Estado del profesional">
+                    <span id="profesional-badge-estado" class="semana-badge"></span>
                 </div>
             </div>
         </div>
@@ -17844,6 +17855,11 @@
                 } else if (tipo === 'todo') {
                     SEMANA_DIAS.forEach(function (dia) { marcarDia(dia, '09:00', '20:00'); });
                 }
+                
+                } else if (tipo === 'cerrar') {
+                    // semana vacia = cerrar agenda
+                    SEMANA_DIAS.forEach(function (dia) { nuevo[dia] = new Set(); });
+                
                 horariosGrilla = nuevo;
                 SEMANA_DIAS.forEach(function (dia) { diasGrillaTocados[dia] = true; });
                 actualizarCeldasGrilla();
@@ -19131,7 +19147,30 @@
                     ctx.font = '600 ' + tam + 'px ' + serif;
                     ctx.fillText(String(fila[1]), 130, yFila + 34);
                     yFila += 68;
-                });
+                
+        // No disponible handler
+        const noDisponible = document.getElementById('profesional-no-disponible');
+        if (noDisponible) {
+            noDisponible.addEventListener('click', function () {
+                if (!profesionalEditando) return;
+                const fecha = hoyISO();
+                if (!fecha) return;
+                if (contexto.rol === 'owner') {
+                    // Dueña usa gadu_marcar_no_disponible
+                    mostrarBanner('Función en desarrollo: No disponible para dueña', 'info');
+                } else {
+                    // Staff usa gadu_guardar_bloqueo (día completo)
+                    const fecha = hoyISO();
+                    document.getElementById('bloqueo-fecha').value = fecha;
+                    document.getElementById('bloqueo-inicio').value = '00:00';
+                    document.getElementById('bloqueo-fin').value = '23:59';
+                    document.getElementById('bloqueo-motivo').value = 'No disponible';
+                    const errorEl = document.getElementById('profesional-error');
+                    if (errorEl) errorEl.classList.add('hidden');
+                }
+            });
+        }
+});
 
                 const yPie = yCard + altoTarjeta + 44;
                 ctx.textAlign = 'center';

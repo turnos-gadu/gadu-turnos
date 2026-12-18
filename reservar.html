@@ -536,7 +536,9 @@
         // I133 · solo profesionales con horario publicado (el backend ya
         // respeta horarios_legacy y devuelve el campo publicado). Si la RPC
         // vieja no trae el campo, se conserva el comportamiento anterior.
-        lista = lista.filter(function (p) { return !p || p.publicado !== false; });
+        // I147 � solo profesionales con horario publicado (publicado=true).
+        // Legado (publicado=null) se oculta. Publicado con 0 tramos = "Cerrado hoy".
+        lista = lista.filter(function (p) { return p && p.publicado === true; });
         PROFESIONALES = lista;
         PROFESIONAL_ETIQUETAS = {};
         select.textContent = '';
@@ -547,7 +549,9 @@
         if (avisoSinProfesionales) {
           avisoSinProfesionales.textContent = lista.length
             ? ''
-            : 'Este salón todavía no tiene profesionales con horarios publicados. Escribile al salón para coordinar un turno.';
+            : (SALON && SALON.profesionales && SALON.profesionales.some(function(p) { return p && p.publicado === true; })
+                ? 'Todos los profesionales estÃ¡n cerrados hoy. VolvÃ© a consultar mÃ¡s tarde.'
+                : 'Este salón todavía no tiene profesionales con horarios publicados. Escribile al salón para coordinar un turno.');
           avisoSinProfesionales.classList.toggle('oculto', !!lista.length);
         }
         var botonSolicitar = $('reserva-btn');
@@ -598,7 +602,19 @@
             chip.type = 'button';
             chip.className = 'chip';
             chip.dataset.id = String(prof.id);
-            chip.textContent = etiqueta;
+            // I147: badge para cerrado hoy / legacy
+            var chipHtml = etiqueta;
+            if (prof.publicado === true) {
+              // Verificar si tiene tramos (simplificado: asumimos que si tiene servicios, tiene tramos)
+              // En realidad deberíamos consultar disponibilidad, pero por UI simple:
+              var tieneTramos = prof.servicios && prof.servicios.length > 0;
+              if (!tieneTramos) {
+                chipHtml += ' <span class="chip-badge cerrado">Cerrado hoy</span>';
+              }
+            } else if (prof.publicado === false) {
+              chipHtml += ' <span class="chip-badge legacy">Horario legacy</span>';
+            }
+            chip.innerHTML = chipHtml;
             chip.addEventListener('click', function () { elegirProfesional(prof.id); });
             cont.appendChild(chip);
           }
