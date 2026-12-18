@@ -7334,6 +7334,12 @@
                     console.error('Database error:', event.target.error);
                     resolve(null);
                 };
+                // Fix 2: si la base queda bloqueada (otra pestaña la tiene abierta sin
+                // cerrar), no dejamos colgado `arrancar()` esperando a `dbReady`.
+                request.onblocked = function() {
+                    console.warn('IndexedDB bloqueada: otra pestaña impide la apertura.');
+                    resolve(null);
+                };
             });
             
             // DOM Elements
@@ -11860,6 +11866,19 @@
                 // visible hasta que la app termine de cargar.
                 authResuelta = true;
                 if (timeoutCarga) { clearTimeout(timeoutCarga); timeoutCarga = null; }
+
+                // Fix 2: watchdog de arranque (18 s). Si el telón sigue visible,
+                // liberamos candados y mostramos aviso para no congelar la pantalla.
+                var watchdogArranque = setTimeout(function () {
+                    if (!document.body.classList.contains('app-lista') && !document.body.classList.contains('login-listo')) {
+                        console.warn('Watchdog: arranque superó 18 s sin resolver; liberando candados.');
+                        ocultarPantallaCarga();
+                        authEnProgreso = false;
+                        appIniciada = false;
+                        mostrarLogin('La agenda tardó demasiado en cargar. Revisá la conexión e intentá de nuevo.');
+                    }
+                }, 18000);
+
                 // I56: plan fresco en cada sesión (no arrastrar el de una cuenta previa).
                 planVigente.cargado = false;
                 // I52: cada sesión que entra en la app deja el respaldo al día.
@@ -12002,7 +12021,10 @@
                         ocultarPantallaCarga();
                         return;
                     }
+                    // Fix 1: liberar candado authEnProgreso para que mostrarLogin()
+                    // pueda pintar el login y no quede "Cargando tu agenda..." fijo.
                     authResuelta = true;
+                    authEnProgreso = false;
                     mostrarLogin('');
                 }, 3000);
 
