@@ -69,7 +69,9 @@ test('front · guarda con una sola RPC atómica', () => {
   assert.match(guardar, /supabase\.rpc\('gadu_guardar_profesional_completo'/);
   assert.match(guardar, /p_horarios: publicarHorario \? horarios : null/);
   assert.match(guardar, /p_servicios: serviciosElegidos/);
-  assert.match(guardar, /const serviciosElegidos = Array\.from/);
+  // Selector renovado: "Todos" -> [] y "Solo..." -> checkboxes tildados.
+  assert.match(guardar, /const modoServicios = \(document\.querySelector\('input\[name="profesional-servicios-modo"\]:checked'\) \|\| \{\}\)\.value \|\| 'todos';/);
+  assert.match(guardar, /const serviciosElegidos = modoServicios === 'todos'\s*\? \[\]\s*:\s*Array\.from\(/);
   // Ya no se guarda en tres pasos separados.
   assert.doesNotMatch(guardar, /rpc\('gadu_guardar_profesional'/);
   assert.doesNotMatch(guardar, /rpc\('gadu_guardar_horarios'/);

@@ -5220,7 +5220,30 @@
         .profesional-config-grid input[type="date"],
         .profesional-config-grid input[type="time"],
         .profesional-config-grid select { min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
-        .profesional-config-grid select[multiple] { min-height: 96px; }
+        /* Selector de servicios del profesional: modo Todos vs Solo + checkboxes. */
+        .profesional-servicios-titulo { display: block; font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
+        .servicios-modo { display: grid; gap: 6px; }
+        .profesional-config-grid .servicio-modo-opcion {
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
+            background: var(--surface); color: var(--ink); font-size: 13px;
+            cursor: pointer;
+        }
+        .servicio-modo-opcion input[type="radio"] { width: 16px; height: 16px; margin-top: 2px; flex: 0 0 auto; }
+        .servicio-modo-opcion strong { display: block; font-size: 13px; font-weight: 600; }
+        .servicio-modo-opcion small { display: block; font-size: 11.5px; color: var(--ink-soft); line-height: 1.35; }
+        .servicios-checkboxes {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px;
+            margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px;
+            background: var(--surface);
+        }
+        .servicios-checkboxes.hidden { display: none; }
+        .profesional-config-grid .servicio-check {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 13px; color: var(--ink); cursor: pointer;
+        }
+        .servicio-check input[type="checkbox"] { width: 16px; height: 16px; flex: 0 0 auto; }
+        .servicios-error { margin: 6px 0 0; color: var(--danger-ink); font-size: 12px; }
         .horario-semana { display: grid; gap: 8px; margin-top: 8px; }
         .semana-grid-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
         .semana-grid { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 3px; padding: 8px; }
@@ -7175,10 +7198,24 @@
                         <input type="checkbox" id="profesional-telefono-visible">
                         <span>Mostrar este WhatsApp en la página de reservas</span>
                     </label>
-                    <label class="full">Servicios que atiende
-                        <select id="profesional-servicios" multiple size="4"></select>
-                    </label>
-                    <p class="setting-note full" style="grid-column:1/-1">Si no seleccionás ninguno, el profesional atiende todos los servicios activos del salón.</p>
+                    <div class="full" id="profesional-servicios-bloque">
+                        <span class="profesional-servicios-titulo">Servicios que atiende</span>
+                        <div class="servicios-modo" role="radiogroup" aria-label="Servicios que atiende">
+                            <label class="servicio-modo-opcion">
+                                <input type="radio" name="profesional-servicios-modo" id="servicios-modo-todos" value="todos" checked>
+                                <span><strong>Todos los servicios activos (recomendado)</strong>
+                                <small>Incluye también los servicios que agregues más adelante.</small></span>
+                            </label>
+                            <label class="servicio-modo-opcion">
+                                <input type="radio" name="profesional-servicios-modo" id="servicios-modo-solo" value="solo">
+                                <span><strong>Solo los servicios que elija</strong>
+                                <small>Marcá abajo los servicios que este profesional atiende.</small></span>
+                            </label>
+                        </div>
+                        <div id="profesional-servicios" class="servicios-checkboxes hidden" role="group" aria-label="Servicios que atiende el profesional"></div>
+                        <p id="profesional-servicios-nota" class="setting-note">Sin restricciones: atiende todos los servicios activos del salón (incluidos los que agregues más adelante).</p>
+                        <p id="profesional-servicios-error" class="servicios-error hidden" role="alert"></p>
+                    </div>
                 </div>
 
                 <p class="setting-label" style="margin-top:16px">
@@ -17814,6 +17851,9 @@
             // I122 · false si la consulta de horarios falló al abrir el modal:
             // en ese caso no se permite guardar para no pisar datos existentes.
             let horariosProfesionalCargados = false;
+            // Selector de servicios: false si la consulta falló al abrir el modal.
+            // En ese caso se bloquea el guardado para no pisar asignaciones existentes.
+            let serviciosProfesionalCargados = false;
 
             const SEMANA_DIAS = [1, 2, 3, 4, 5, 6, 0];
             const SEMANA_INICIO = 8 * 60;
@@ -18119,29 +18159,93 @@
                 if (estado) estado.textContent = 'Día copiado. Publicá el horario para guardarlo.';
             }
 
+            // Selector de servicios: "Todos" se guarda como p_servicios = [] (sin
+            // restricciones, incluye servicios futuros). "Solo los que elija" usa
+            // los checkboxes individuales.
+            function actualizarModoServiciosProfesional() {
+                const contenedor = document.getElementById('profesional-servicios');
+                const radios = document.querySelectorAll('input[name="profesional-servicios-modo"]');
+                const radio = document.querySelector('input[name="profesional-servicios-modo"]:checked');
+                const solo = !!(radio && radio.value === 'solo');
+                if (contenedor) contenedor.classList.toggle('hidden', !solo);
+                Array.prototype.forEach.call(radios, function (r) { r.disabled = !serviciosProfesionalCargados; });
+                if (contenedor) {
+                    Array.prototype.forEach.call(contenedor.querySelectorAll('input[type="checkbox"]'), function (cb) {
+                        cb.disabled = !serviciosProfesionalCargados || !solo;
+                    });
+                }
+                const nota = document.getElementById('profesional-servicios-nota');
+                if (nota) {
+                    nota.textContent = solo
+                        ? 'Solo se ofrecerán en la reserva pública los servicios tildados.'
+                        : 'Sin restricciones: atiende todos los servicios activos del salón (incluidos los que agregues más adelante).';
+                }
+            }
+
+            document.querySelectorAll('input[name="profesional-servicios-modo"]').forEach(function (radio) {
+                radio.addEventListener('change', actualizarModoServiciosProfesional);
+            });
+
             async function pintarServiciosProfesional(miembro) {
-                const select = document.getElementById('profesional-servicios');
-                if (!select) return;
-                select.textContent = '';
+                const contenedor = document.getElementById('profesional-servicios');
+                const errorEl = document.getElementById('profesional-servicios-error');
+                const radios = document.querySelectorAll('input[name="profesional-servicios-modo"]');
+                if (!contenedor) return;
+                serviciosProfesionalCargados = false;
+                contenedor.textContent = '';
+                if (errorEl) { errorEl.textContent = ''; errorEl.classList.add('hidden'); }
+
                 const servicios = (store.servicios || []).filter(function (s) { return s.activo !== false; });
                 servicios.forEach(function (s) {
-                    const opt = document.createElement('option');
-                    opt.value = String(s.id);
-                    opt.textContent = s.nombre || 'Servicio';
-                    select.appendChild(opt);
+                    const etiqueta = document.createElement('label');
+                    etiqueta.className = 'servicio-check';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.className = 'profesional-servicio-check';
+                    cb.id = 'profesional-servicio-' + s.id;
+                    cb.value = String(s.id);
+                    etiqueta.appendChild(cb);
+                    const texto = document.createElement('span');
+                    texto.textContent = s.nombre || 'Servicio';
+                    etiqueta.appendChild(texto);
+                    contenedor.appendChild(etiqueta);
                 });
+
                 try {
-                    const { data } = await supabase
+                    const { data, error } = await supabase
                         .from('servicio_profesionales')
                         .select('servicio_id')
                         .eq('salon_id', contexto.salonId)
                         .eq('miembro_id', miembro.id)
                         .eq('activo', true);
+                    if (error) throw error;
                     const ids = (data || []).map(function (r) { return String(r.servicio_id); });
-                    Array.prototype.forEach.call(select.options, function (opt) {
-                        opt.selected = ids.indexOf(opt.value) >= 0;
+                    Array.prototype.forEach.call(contenedor.querySelectorAll('input[type="checkbox"]'), function (cb) {
+                        cb.checked = ids.indexOf(cb.value) >= 0;
                     });
-                } catch (e) { /* sin mapping = todos */ }
+                    // Sin mappings activos = atiende todos (compatibilidad i149).
+                    // Con mappings activos = solo esos servicios.
+                    const modo = ids.length ? 'solo' : 'todos';
+                    Array.prototype.forEach.call(radios, function (radio) {
+                        radio.checked = radio.value === modo;
+                    });
+                    serviciosProfesionalCargados = true;
+                    actualizarModoServiciosProfesional();
+                } catch (e) {
+                    serviciosProfesionalCargados = false;
+                    // No asumir "todos" ante un error: bloquear el guardado para no
+                    // pisar las asignaciones existentes.
+                    Array.prototype.forEach.call(radios, function (radio) { radio.disabled = true; });
+                    Array.prototype.forEach.call(contenedor.querySelectorAll('input[type="checkbox"]'), function (cb) {
+                        cb.checked = false;
+                        cb.disabled = true;
+                    });
+                    if (errorEl) {
+                        errorEl.textContent = 'No se pudieron cargar los servicios de este profesional. Cerrá y volvé a abrir antes de guardar.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    console.warn('No se pudieron cargar los servicios del profesional:', e);
+                }
             }
 
             async function abrirProfesionalModal(miembro) {
@@ -18176,6 +18280,7 @@
                 const error = document.getElementById('profesional-error');
                 if (error) { error.textContent = ''; error.classList.add('hidden'); }
                 horariosProfesionalCargados = false;
+                serviciosProfesionalCargados = false;
                 pintarHorariosProfesional([]);
 
                 try {
@@ -18209,11 +18314,20 @@
                 const telefono = String((document.getElementById('profesional-telefono') || {}).value || '').trim();
                 const visible = !!(document.getElementById('profesional-telefono-visible') || {}).checked;
                 const color = String((document.getElementById('profesional-color') || {}).value || '#B08A4F');
+                const errorServiciosEl = document.getElementById('profesional-servicios-error');
                 if (errorEl) { errorEl.textContent = ''; errorEl.classList.add('hidden'); }
+                if (errorServiciosEl) { errorServiciosEl.textContent = ''; errorServiciosEl.classList.add('hidden'); }
 
                 if (!horariosProfesionalCargados) {
                     if (errorEl) {
                         errorEl.textContent = 'No se pudieron cargar los horarios de este profesional. Cerrá y volvé a abrir antes de guardar.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (!esStaff() && !serviciosProfesionalCargados) {
+                    if (errorEl) {
+                        errorEl.textContent = 'No se pudieron cargar los servicios de este profesional. Cerrá y volvé a abrir antes de guardar.';
                         errorEl.classList.remove('hidden');
                     }
                     return;
@@ -18230,9 +18344,21 @@
                 // T-07: owner sin tocar la grilla guarda solo perfil/servicios.
                 // Staff siempre publica su propio horario.
                 const publicarHorario = esStaff() || hayCambiosHorarioEnGrilla();
-                const serviciosElegidos = Array.from(
-                    (document.getElementById('profesional-servicios') || {}).selectedOptions || []
-                ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
+                // "Todos los servicios activos" se guarda como [] (sin restricciones,
+                // incluye servicios futuros). "Solo" toma los checkboxes tildados.
+                const modoServicios = (document.querySelector('input[name="profesional-servicios-modo"]:checked') || {}).value || 'todos';
+                const serviciosElegidos = modoServicios === 'todos'
+                    ? []
+                    : Array.from(
+                        document.querySelectorAll('#profesional-servicios input[type="checkbox"]:checked')
+                    ).map(function (opt) { return Number(opt.value); }).filter(Boolean);
+                if (!esStaff() && modoServicios === 'solo' && serviciosElegidos.length === 0) {
+                    if (errorServiciosEl) {
+                        errorServiciosEl.textContent = 'Elegí al menos un servicio o marcá "Todos los servicios activos".';
+                        errorServiciosEl.classList.remove('hidden');
+                    }
+                    return;
+                }
                 const textoBoton = boton ? boton.innerHTML : '';
 
                 async function ejecutarGuardado() {
