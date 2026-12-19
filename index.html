@@ -3844,7 +3844,6 @@
         .horario-estado.publicado::before { background: #2f8a4c; }
         .horario-estado.cerrado::before { background: #c76b6b; }
         .horario-estado.sin-publicar::before { background: #c7a53b; }
-        .horario-estado.sin-cupo::before { background: #c7a53b; }
         .data-value {
             font-size: 13.5px;
             font-weight: 500;
@@ -5306,10 +5305,10 @@
             background: var(--surface); color: var(--ink);
             font-size: 12.5px; line-height: 1.45;
         }
-        .cobertura-aviso.alerta {
-            border-color: var(--cancelled);
-            background: var(--cancelled-tint);
-            color: var(--cancelled-tint-ink);
+        .cobertura-aviso.aviso {
+            border-color: var(--gold);
+            background: var(--blush-2);
+            color: var(--ink);
         }
         .cobertura-aviso.ok {
             border-color: var(--ok-ink);
@@ -7288,7 +7287,7 @@
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
                     Horarios y disponibilidad
                 </p>
-                <p class="setting-note">Marcá las franjas en que atendés y publicá. Cada casilla son 15 minutos: 8 casillas seguidas = 120 minutos. Las franjas verdes quedan disponibles en la página de reservas; los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
+                <p class="setting-note">Marcá las casillas donde querés ofrecer inicio de turno y publicá. Cada casilla marcada es un posible inicio de turno. El turno ocupa la duración del servicio (por ejemplo, 120 min). Los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
                 <div class="horario-presets" role="group" aria-label="Horarios rápidos" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="semana">Lun–Vie 9–18 · Sáb 9–13</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="todo">Todos los días 9–24</button>
@@ -7348,7 +7347,7 @@
                         <select id="profesional-compartir-servicio" aria-label="Servicio para compartir turnos"></select>
                         <button type="button" id="profesional-compartir-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
                     </div>
-                    <p class="setting-note" style="margin:8px 0 0">Se comparte la disponibilidad ya publicada en la base, no los cambios sin guardar. Si no aparece cupo, revisá que cada día tenga un bloque continuo suficiente para la duración del servicio (por ejemplo, 8 casillas seguidas para 120 min).</p>
+                    <p class="setting-note" style="margin:8px 0 0">Se comparte la disponibilidad ya publicada en la base, no los cambios sin guardar. Si no aparece cupo, revisá que los días tengan casillas marcadas como inicios y que no estén ocupados o superpuestos.</p>
                     <p id="profesional-compartir-estado" class="setting-note" role="status" aria-live="polite" style="min-height:1em;margin:4px 0 0"></p>
                 </div>
             </div>
@@ -16742,9 +16741,9 @@
                     if (!texto) {
                         const dur = duracionMaximaActiva();
                         const recordatorio = dur.minutos > 0
-                            ? ' Revisá que cada día tenga un bloque continuo suficiente para ' + dur.minutos +
-                              ' min (' + Math.ceil(dur.minutos / SEMANA_PASO) + ' casillas seguidas).'
-                            : ' Revisá que cada día tenga un bloque continuo suficiente para la duración del servicio.';
+                            ? ' Revisá que los días tengan casillas marcadas como inicios y libres para ' + dur.minutos +
+                              ' min; si los inicios se superponen, solo se podrá reservar uno por vez.'
+                            : ' Revisá que los días tengan casillas marcadas como inicios disponibles.';
                         if (estado) estado.textContent = 'No hay turnos publicados disponibles en los próximos ' +
                             COMPARTIR_TURNOS_DIAS + ' días para este servicio.' + recordatorio;
                         return;
@@ -18057,19 +18056,15 @@
             function estadoHorarioMiembro(miembro, horarios) {
                 const filas = (horarios || []).filter(function (h) { return h.miembro_id === miembro.id; });
                 const activas = filas.some(function (h) { return h.activo !== false; });
-                const cobertura = activas ? evaluarCoberturaHorario(filas) : null;
-                const sinCupo = cobertura && cobertura.cortos.length
-                    ? { texto: 'Publicado · falta bloque de ' + cobertura.minutos + ' min', clase: 'sin-cupo' }
-                    : null;
                 const tieneFlag = Object.prototype.hasOwnProperty.call(miembro, 'horario_publicado_en');
                 if (tieneFlag) {
                     if (!miembro.horario_publicado_en) return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
-                    if (activas) return sinCupo || { texto: 'Publicado', clase: 'publicado' };
+                    if (activas) return { texto: 'Publicado', clase: 'publicado' };
                     if (!filas.length && miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
                     return { texto: 'Cerrado', clase: 'cerrado' };
                 }
                 // Compatibilidad mientras i138 no esté aplicada: inferir de filas/legado.
-                if (activas) return sinCupo || { texto: 'Publicado', clase: 'publicado' };
+                if (activas) return { texto: 'Publicado', clase: 'publicado' };
                 if (filas.length) return { texto: 'Cerrado', clase: 'cerrado' };
                 if (miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
                 return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
@@ -18227,9 +18222,9 @@
                 return String(DIAS_SEMANA[dia] || '').slice(0, 3);
             }
 
-            // T2 · cobertura real de la grilla:
-            // cada casilla representa 15 min; un servicio necesita un bloque
-            // continuo de al menos su duración (p. ej. 8 casillas = 120 min).
+            // I151/T2 · modo "casilla = inicio de turno":
+            // cada casilla marcada es un inicio candidato; el turno ocupa la
+            // duración del servicio y puede superar la última casilla marcada.
             function duracionMaximaActiva() {
                 const activos = (store.servicios || []).filter(function (s) {
                     return s && s.activo !== false && Number(s.duracion_minutos) > 0;
@@ -18268,42 +18263,43 @@
                 return fusionados;
             }
 
-            function maxBloqueContinuoDia(horarios, dia) {
-                return bloquesContinuosDia(horarios, dia).reduce(function (max, r) {
-                    return Math.max(max, r[1] - r[0]);
-                }, 0);
-            }
-
-            function maxBloqueContinuoGeneral(horarios) {
-                let max = 0;
-                SEMANA_DIAS.forEach(function (dia) {
-                    max = Math.max(max, maxBloqueContinuoDia(horarios, dia));
+            // Una casilla marcada = un inicio. Se alinea al primer múltiplo
+            // de 15 min dentro del bloque y llega hasta hora_fin - 15 min.
+            function iniciosMarcadosDia(horarios, dia) {
+                const inicios = [];
+                bloquesContinuosDia(horarios, dia).forEach(function (r) {
+                    let m = Math.ceil(r[0] / SEMANA_PASO) * SEMANA_PASO;
+                    for (; m + SEMANA_PASO <= r[1]; m += SEMANA_PASO) inicios.push(m);
                 });
-                return max;
+                return inicios.sort(function (a, b) { return a - b; });
             }
 
-            function evaluarCoberturaHorario(horarios) {
+            function evaluarIniciosHorario(horarios) {
                 const duracion = duracionMaximaActiva();
                 const dias = [];
                 SEMANA_DIAS.forEach(function (dia) {
-                    const max = maxBloqueContinuoDia(horarios, dia);
-                    if (max > 0) dias.push({ dia: dia, max: max });
+                    const inicios = iniciosMarcadosDia(horarios, dia).filter(function (m) {
+                        // Mismo tope que el SQL: el turno no puede cruzar medianoche.
+                        return duracion.minutos <= 0 || m + duracion.minutos < 24 * 60;
+                    });
+                    if (!inicios.length) return;
+                    let solapa = false;
+                    if (duracion.minutos > 0) {
+                        for (let i = 1; i < inicios.length; i++) {
+                            if (inicios[i] - inicios[i - 1] < duracion.minutos) {
+                                solapa = true;
+                                break;
+                            }
+                        }
+                    }
+                    dias.push({ dia: dia, inicios: inicios, solapa: solapa });
                 });
-                const cortos = duracion.minutos > 0
-                    ? dias.filter(function (d) { return d.max < duracion.minutos; })
-                    : [];
-                return { minutos: duracion.minutos, nombres: duracion.nombres, dias: dias, cortos: cortos };
+                return { duracion: duracion, dias: dias, haySolapes: dias.some(function (d) { return d.solapa; }) };
             }
 
             function resumenDuracionMaxima(cob) {
                 const nombres = (cob.nombres || []).slice(0, 3).join(', ');
                 return cob.minutos + ' min' + (nombres ? ' (' + nombres + (cob.nombres.length > 3 ? ', …' : '') + ')' : '');
-            }
-
-            function detalleDiasCortos(cob) {
-                return (cob.cortos || []).map(function (d) {
-                    return diaCorto(d.dia) + ' (' + d.max + ' min)';
-                }).join(', ');
             }
 
             function prepararGrilla(horarios) {
@@ -18496,24 +18492,28 @@
             function actualizarAvisoCobertura() {
                 const aviso = document.getElementById('profesional-cobertura');
                 if (!aviso) return;
-                const cob = evaluarCoberturaHorario(leerHorariosGrilla());
-                aviso.classList.remove('alerta', 'ok');
+                const evaluacion = evaluarIniciosHorario(leerHorariosGrilla());
+                aviso.classList.remove('alerta', 'ok', 'aviso');
                 aviso.textContent = '';
-                if (!cob.minutos || !cob.dias.length) {
+                if (!evaluacion.dias.length) {
                     aviso.classList.add('hidden');
                     return;
                 }
-                const casillas = Math.ceil(cob.minutos / SEMANA_PASO);
-                if (!cob.cortos.length) {
-                    aviso.classList.add('ok');
-                    aviso.textContent = 'Cobertura OK: todos los días con horario tienen un bloque continuo de al menos ' +
-                        cob.minutos + ' min (' + casillas + ' casillas seguidas).';
-                } else {
-                    aviso.classList.add('alerta');
-                    aviso.textContent = 'Atención: el servicio más largo dura ' + resumenDuracionMaxima(cob) +
-                        ' y estos días no tienen un bloque continuo suficiente: ' + detalleDiasCortos(cob) +
-                        '. Marcá ' + casillas + ' casillas seguidas por cada inicio (cada casilla son 15 min) y volvé a publicar.';
+                const resumen = evaluacion.dias.map(function (d) {
+                    return diaCorto(d.dia) + ' ' + d.inicios.length;
+                }).join(' · ');
+                const dur = evaluacion.duracion;
+                let texto = 'Inicios marcados: ' + resumen + '. Cada casilla es un posible inicio de turno.';
+                if (dur.minutos > 0) {
+                    texto += ' El servicio más largo dura ' + resumenDuracionMaxima(dur) + '.';
                 }
+                if (evaluacion.haySolapes) {
+                    aviso.classList.add('aviso');
+                    texto += ' Hay inicios a menos de ' + dur.minutos + ' min entre sí: se superponen y solo se podrá reservar uno por vez.';
+                } else {
+                    aviso.classList.add('ok');
+                }
+                aviso.textContent = texto;
                 aviso.classList.remove('hidden');
             }
 
@@ -18811,17 +18811,6 @@
                     }
                     return;
                 }
-                const cobertura = evaluarCoberturaHorario(horarios);
-                if (publicarHorario && cobertura.cortos.length) {
-                    if (errorEl) {
-                        errorEl.textContent = 'No se publicó: el servicio más largo dura ' + resumenDuracionMaxima(cobertura) +
-                            ' y estos días no tienen un bloque continuo suficiente: ' + detalleDiasCortos(cobertura) +
-                            '. Marcá ' + Math.ceil(cobertura.minutos / SEMANA_PASO) +
-                            ' casillas seguidas por cada inicio y volvé a intentar.';
-                        errorEl.classList.remove('hidden');
-                    }
-                    return;
-                }
                 const textoBoton = boton ? boton.innerHTML : '';
 
                 async function ejecutarGuardado() {
@@ -18856,16 +18845,11 @@
                         // explícitamente para que no quede solo un "Guardado ✓" engañoso.
                         const quedaSinPublicar = !publicarHorario &&
                             !(profesionalEditando && profesionalEditando.horario_publicado_en);
-                        const coberturaInsuficiente = !publicarHorario && cobertura.cortos.length > 0;
                         if (estado) estado.textContent = quedaSinPublicar
                             ? 'Guardado ✓ · horario sin publicar'
-                            : (coberturaInsuficiente
-                                ? 'Guardado ✓ · horario publicado sin bloque para ' + cobertura.minutos + ' min'
-                                : 'Guardado ✓');
+                            : 'Guardado ✓';
                         if (quedaSinPublicar) {
                             mostrarBanner('Perfil guardado, pero el horario todavía no está publicado: en la grilla marcá tus horarios y tocá "Guardar y publicar" para que aparezcan en el turnero público.', 'error', { duracion: 12000 });
-                        } else if (coberturaInsuficiente) {
-                            mostrarBanner('Perfil guardado, pero el horario publicado no tiene un bloque continuo suficiente: el servicio más largo dura ' + resumenDuracionMaxima(cobertura) + ' y estos días no llegan: ' + detalleDiasCortos(cobertura) + '. Abrí la grilla, marcá ' + Math.ceil(cobertura.minutos / SEMANA_PASO) + ' casillas seguidas por cada inicio y tocá "Guardar y publicar".', 'error', { duracion: 12000 });
                         } else {
                             mostrarBanner('Profesional actualizado.', 'ok');
                         }
