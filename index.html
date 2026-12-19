@@ -11487,7 +11487,8 @@
                     }
 
                     const aviso = data && data.length ? data[0] : null;
-                    const vigente = aviso && aviso.mensaje &&
+                    const mensaje = String(aviso && aviso.mensaje ? aviso.mensaje : "").trim();
+                    const vigente = aviso && mensaje &&
                         (!aviso.expira_en || new Date(aviso.expira_en).getTime() > Date.now());
 
                     if (!vigente || anuncioFueCerrado(aviso)) {
@@ -11495,7 +11496,7 @@
                         return;
                     }
 
-                    texto.textContent = aviso.mensaje;
+                    texto.textContent = mensaje;
                     banner.dataset.anuncioId = aviso.id;
                     banner.classList.remove("hidden");
 

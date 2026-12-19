@@ -39,6 +39,17 @@ test('T1 · el banner de anuncio usa un megafono claro y conserva el cierre', ()
   assert.match(bloque, /id="anuncio-cerrar"[^>]*>×<\/button>/);
 });
 
+test('T3 - banner de anuncio: nunca se muestra si el texto esta vacio y el cierre se guarda', () => {
+  const cargar = entre(index, 'async function cargarAnuncio() {', 'function reChequearAnuncio() {');
+  // El mensaje se lee recortado; un mensaje vacio o solo espacios no se muestra.
+  assert.match(cargar, /const mensaje = String\(aviso && aviso\.mensaje \? aviso\.mensaje : ""\)\.trim\(\);/);
+  assert.match(cargar, /const vigente = aviso \&\& mensaje \&\&/);
+  assert.match(cargar, /texto\.textContent = mensaje;/);
+  assert.doesNotMatch(cargar, /texto\.textContent = aviso\.mensaje;/);
+  // Al cerrar se guarda el cierre en localStorage y se oculta el banner.
+  assert.match(cargar, /localStorage\.setItem\(CLAVE_ANUNCIO, JSON\.stringify\(\{ id: id, ts: Date\.now\(\) \}\)\);/);
+  assert.match(cargar, /banner\.classList\.add\("hidden"\);/);
+});
 test('T2 · #link-reserva-card tiene selector de servicio y boton Compartir turnos disponibles', () => {
   const card = entre(index, '<div class="link-reserva-card" id="link-reserva-card">', '<div class="sena-config-card"');
   assert.match(card, /id="link-reserva-copiar"[^>]*>Copiar<\/button>/);
