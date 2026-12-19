@@ -3284,6 +3284,36 @@
             height: auto;
             object-fit: contain;
         }
+        /* Causa 3 · recuperación del watchdog temprano (script inline tras el telón). */
+        .carga-recuperacion {
+            margin-top: 6px;
+            max-width: min(340px, 86vw);
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            text-align: center;
+        }
+        .carga-recuperacion-texto {
+            margin: 0;
+            font-size: 13px; line-height: 1.4;
+            color: rgba(251, 247, 243, .82);
+        }
+        .carga-recuperacion-acciones {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+        }
+        .carga-recuperacion button {
+            min-height: 40px; padding: 9px 14px;
+            border: 1px solid rgba(201, 164, 95, .55);
+            border-radius: 10px;
+            background: rgba(201, 164, 95, .16);
+            color: #FBF7F3;
+            font: inherit; font-size: 13px; cursor: pointer;
+        }
+        .carga-recuperacion button:focus-visible { outline: 2px solid #C9A45F; outline-offset: 2px; }
+        [data-theme="light"] #pantalla-carga .carga-recuperacion-texto { color: rgba(18, 30, 60, .78); }
+        [data-theme="light"] #pantalla-carga .carga-recuperacion button {
+            color: #121E3C;
+            border-color: rgba(18, 30, 60, .35);
+            background: rgba(18, 30, 60, .06);
+        }
         [data-theme="light"] #pantalla-carga {
             background: #F7F4EE;
             color: #121E3C;
@@ -5591,6 +5621,66 @@
         <p class="carga-marca">GADU Turnos</p>
         <p class="carga-sub">Cargando tu agenda…</p>
     </div>
+    <!-- Causa 3 · watchdog temprano: script inline que corre durante el parseo,
+         sin esperar DOMContentLoaded ni los scripts defer de CDN. Si el arranque
+         no sale del telón, ofrece recarga o limpieza de caché/SW. -->
+    <script id="watchdog-carga-temprano">
+        (function () {
+            var CARGA_WATCHDOG_MS = 10000;
+            setTimeout(function () {
+                var pantalla = document.getElementById('pantalla-carga');
+                if (!pantalla || pantalla.classList.contains('oculto')) return;
+                if (document.body.classList.contains('app-lista') || document.body.classList.contains('login-listo')) return;
+                if (pantalla.querySelector('.carga-recuperacion')) return;
+
+                var caja = document.createElement('div');
+                caja.className = 'carga-recuperacion';
+                caja.setAttribute('role', 'alert');
+                caja.innerHTML =
+                    '<p class="carga-recuperacion-texto">La app tardó demasiado en cargar.</p>' +
+                    '<div class="carga-recuperacion-acciones">' +
+                        '<button type="button" data-accion="recargar">Recargar</button>' +
+                        '<button type="button" data-accion="limpiar">Limpiar caché y recargar</button>' +
+                    '</div>';
+                pantalla.appendChild(caja);
+
+                function limpiarYRecargar() {
+                    var hecho = false;
+                    function ir() {
+                        if (hecho) return;
+                        hecho = true;
+                        try { sessionStorage.removeItem('eli_sw_recargado'); } catch (error) { /* noop */ }
+                        location.reload();
+                    }
+                    // Aunque el navegador no responda a las APIs, recargamos igual.
+                    setTimeout(ir, 2000);
+                    var tareas = [];
+                    try {
+                        if (window.caches && caches.keys) {
+                            tareas.push(caches.keys().then(function (claves) {
+                                return Promise.all(claves.map(function (clave) { return caches.delete(clave); }));
+                            }));
+                        }
+                    } catch (error) { /* noop */ }
+                    try {
+                        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                            tareas.push(navigator.serviceWorker.getRegistrations().then(function (registros) {
+                                return Promise.all(registros.map(function (registro) { return registro.unregister(); }));
+                            }));
+                        }
+                    } catch (error) { /* noop */ }
+                    Promise.all(tareas).catch(function () { /* limpiamos igual lo que se pueda */ }).then(ir);
+                }
+
+                caja.addEventListener('click', function (evento) {
+                    var boton = evento.target && evento.target.closest ? evento.target.closest('button[data-accion]') : null;
+                    if (!boton) return;
+                    if (boton.getAttribute('data-accion') === 'limpiar') limpiarYRecargar();
+                    else location.reload();
+                });
+            }, CARGA_WATCHDOG_MS);
+        })();
+    </script>
     <div id="soporte-banner" class="soporte-banner hidden" role="status"></div>
     <!-- I50 · actualización de la app -->
     <div id="sw-update" class="sw-update hidden" role="status" aria-live="polite">
@@ -9559,8 +9649,14 @@
                 if (!valor) return '';
                 const fecha = new Date(valor);
                 if (isNaN(fecha.getTime())) return '';
-                return fecha.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }) +
-                    ' · ' + fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                return new Intl.DateTimeFormat('es-AR', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                }).format(fecha) +
+                    ' · ' + new Intl.DateTimeFormat('es-AR', {
+                        hour: '2-digit', minute: '2-digit',
+                        timeZone: 'America/Argentina/Buenos_Aires'
+                    }).format(fecha);
             }
 
             function mostrarErrorHistorial(texto) {
@@ -11293,7 +11389,10 @@
                     if (dif < 60) return 'Ahora';
                     if (dif < 3600) return Math.floor(dif / 60) + ' min';
                     if (dif < 86400) return Math.floor(dif / 3600) + ' h';
-                    return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+                    return new Intl.DateTimeFormat('es-AR', {
+                        day: '2-digit', month: '2-digit',
+                        timeZone: 'America/Argentina/Buenos_Aires'
+                    }).format(d);
                 } catch (error) { return ''; }
             }
 
@@ -15187,7 +15286,10 @@
                         guardarYAnadirPaleta(nombre);
                         mostrarBanner(
                             '¡Listo! Prueba de ' + TRIAL_DIAS + ' días activada' +
-                            (nuevo ? ' (hasta el ' + new Date(nuevo.vence).toLocaleDateString('es-AR') + ')' : '') + '.',
+                            (nuevo ? ' (hasta el ' + new Intl.DateTimeFormat('es-AR', {
+                                day: '2-digit', month: '2-digit', year: 'numeric',
+                                timeZone: 'America/Argentina/Buenos_Aires'
+                            }).format(new Date(nuevo.vence)) + ')' : '') + '.',
                             'ok'
                         );
                         refrescarCandados();
@@ -18256,6 +18358,15 @@
                             );
                             return;
                         }
+                        if (tipo === 'cerrar') {
+                            pedirConfirmacion(
+                                'Cerrar semana',
+                                'La grilla quedará vacía y la agenda cerrada. Las clientas no podrán reservar hasta que publiques horarios nuevos. ¿Cerrar la semana?',
+                                'Cerrar semana',
+                                function () { aplicarPresetHorarios('cerrar'); }
+                            );
+                            return;
+                        }
                         aplicarPresetHorarios(tipo);
                     });
                 });
@@ -19321,16 +19432,30 @@
                 return isNaN(parsed.getTime()) ? null : parsed;
             }
 
+            function parseFechaCalendario(dateString) {
+                const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString ?? ''));
+                if (!match) return null;
+                // Mediodía UTC: el mismo día calendario en Buenos Aires, sin depender del TZ local.
+                const parsed = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
+                return isNaN(parsed.getTime()) ? null : parsed;
+            }
+
             function formatDate(dateString) {
-                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-                const date = parseLocalDate(dateString);
-                return date ? date.toLocaleDateString('es-AR', options) : '--';
+                const date = parseFechaCalendario(dateString);
+                if (!date) return '--';
+                return new Intl.DateTimeFormat('es-AR', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                }).format(date);
             }
 
             function shortDate(dateString) {
-                const date = parseLocalDate(dateString);
+                const date = parseFechaCalendario(dateString);
                 if (!date) return '--';
-                return date.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' })
+                return new Intl.DateTimeFormat('es-AR', {
+                    weekday: 'short', day: 'numeric', month: 'short',
+                    timeZone: 'America/Argentina/Buenos_Aires'
+                }).format(date)
                     .replace(/\./g, '')
                     .replace(/\u00a0/g, ' ');
             }

@@ -5,6 +5,9 @@
 // GADU v35: bump por nuevo emblema naranja/teal, OG y assets PWA.
 // Subir esta constante cada vez que cambie el shell.
 const CACHE = 'gadu-turnos-v35';
+// Causa 3 · red colgada: la navegación no espera más de 8 s al servidor; al
+// agotarse se aborta el fetch y el catch sirve el respaldo en caché.
+const TIMEOUT_NAVEGACION_MS = 8000;
 const SHELL = [
     './',
     'index.html',
@@ -123,9 +126,19 @@ self.addEventListener('fetch', function(evento) {
     const respaldoOffline = rutaOffline(url.pathname);
     const sePuedeCachear = esRutaShellExacta(url.pathname) && url.search === '';
 
-    const opciones = peticion.mode === 'navigate' ? { cache: 'no-store' } : undefined;
+    const esNavegacion = peticion.mode === 'navigate';
+    const opciones = esNavegacion ? { cache: 'no-store' } : undefined;
+    let temporizadorNavegacion = null;
+    if (esNavegacion) {
+        // Causa 3 · si la red se cuelga, AbortController corta a los 8 s y el
+        // catch de abajo cae al respaldo en caché en vez de esperar para siempre.
+        const controlador = new AbortController();
+        opciones.signal = controlador.signal;
+        temporizadorNavegacion = setTimeout(function() { controlador.abort(); }, TIMEOUT_NAVEGACION_MS);
+    }
     evento.respondWith(
         fetch(peticion, opciones).then(function(respuesta) {
+            if (temporizadorNavegacion) clearTimeout(temporizadorNavegacion);
             if (respuesta && respuesta.ok && sePuedeCachear) {
                 const copia = respuesta.clone();
                 caches.open(CACHE).then(function(cache) {
@@ -134,6 +147,7 @@ self.addEventListener('fetch', function(evento) {
             }
             return respuesta;
         }).catch(function() {
+            if (temporizadorNavegacion) clearTimeout(temporizadorNavegacion);
             return caches.match(peticion).then(function(cacheada) {
                 if (cacheada) return cacheada;
                 if (peticion.mode === 'navigate') {
