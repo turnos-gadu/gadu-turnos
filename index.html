@@ -16763,13 +16763,13 @@
                 const carG = gratis.caracteristicas || {};
                 const carP = pro.caracteristicas || {};
                 const siNo = function (valor) { return valor ? 'Sí' : '—'; };
+                // I146: cuando Control Pro está activo, el plan efectivo es Pro.
+                const limiteEfectivo = controlProVigente() ? actual.limite_empleadas : gratis.limite_empleadas;
                 const filas = [
                     ['Agenda y turnos', 'Ilimitados', 'Ilimitados'],
                     ['Clientas', 'Ilimitadas', 'Ilimitadas'],
                     ['Tarjetas de WhatsApp', 'Sí', 'Sí'],
                     ['Finanzas', 'Básicas', 'Completas'],
-                    // I146: cuando Control Pro está activo, el plan efectivo es Pro.
-                    const limiteEfectivo = controlProVigente() ? actual.limite_empleadas : gratis.limite_empleadas;
                     ['Personas activas', nombrePersonas(limiteEfectivo), nombrePersonas(pro.limite_empleadas)],
                     ['Publicidad en el inicio', carG.sin_publicidad ? 'Sin publicidad' : 'Sí, sutil',
                                                carP.sin_publicidad ? 'Sin publicidad' : 'Sí, sutil'],
@@ -18003,12 +18003,11 @@
                     marcarDia(6, '09:00', '13:00');
                 } else if (tipo === 'todo') {
                     SEMANA_DIAS.forEach(function (dia) { marcarDia(dia, '09:00', '20:00'); });
-                }
-                
                 } else if (tipo === 'cerrar') {
                     // semana vacia = cerrar agenda
                     SEMANA_DIAS.forEach(function (dia) { nuevo[dia] = new Set(); });
-                
+                }
+
                 horariosGrilla = nuevo;
                 SEMANA_DIAS.forEach(function (dia) { diasGrillaTocados[dia] = true; });
                 actualizarCeldasGrilla();
