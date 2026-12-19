@@ -3842,6 +3842,7 @@
         .horario-estado.publicado::before { background: #2f8a4c; }
         .horario-estado.cerrado::before { background: #c76b6b; }
         .horario-estado.sin-publicar::before { background: #c7a53b; }
+        .horario-estado.sin-cupo::before { background: #c7a53b; }
         .data-value {
             font-size: 13.5px;
             font-weight: 500;
@@ -5297,6 +5298,22 @@
         .semana-color.rojo { background: #f3c6c6; border-color: #c76b6b; }
         .semana-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; color: var(--ink-soft); }
         .semana-controles select { min-height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); padding: 4px 7px; }
+        .cobertura-aviso {
+            margin: 10px 0 0; padding: 10px 12px;
+            border: 1px solid var(--line); border-radius: 10px;
+            background: var(--surface); color: var(--ink);
+            font-size: 12.5px; line-height: 1.45;
+        }
+        .cobertura-aviso.alerta {
+            border-color: var(--cancelled);
+            background: var(--cancelled-tint);
+            color: var(--cancelled-tint-ink);
+        }
+        .cobertura-aviso.ok {
+            border-color: var(--ok-ink);
+            background: var(--ok-bg);
+            color: var(--ok-ink);
+        }
         .fc-slot-reservado { background-color: #f7e6a8 !important; border-left-color: #c7a53b !important; color: #5a4520 !important; }
         .fc-slot-no-disponible { background-color: #f3c6c6 !important; border-left-color: #c76b6b !important; color: #6b353b !important; }
         .fc-bloqueo { background-color: rgba(199, 107, 107, .24) !important; border-left: 3px solid #c76b6b !important; }
@@ -5809,6 +5826,9 @@
                         <i class="fas fa-history" aria-hidden="true"></i> Historial por profesional
                     </button>
                 </div>
+                <button type="button" class="nav-item" id="nav-mi-horario" aria-controls="profesional-modal">
+                    <i class="fas fa-calendar-week" aria-hidden="true"></i> Mi horario
+                </button>
             </nav>
             <div class="sidebar-foot">
                 <hr style="border: none; border-top: 1px solid var(--line); margin: 0 12px 8px; opacity: 0.6;">
@@ -7262,7 +7282,7 @@
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
                     Horarios y disponibilidad
                 </p>
-                <p class="setting-note">Marcá las franjas en que atendés y publicá. Las franjas verdes quedan disponibles en la página de reservas; los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
+                <p class="setting-note">Marcá las franjas en que atendés y publicá. Cada casilla son 15 minutos: 8 casillas seguidas = 120 minutos. Las franjas verdes quedan disponibles en la página de reservas; los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
                 <div class="horario-presets" role="group" aria-label="Horarios rápidos" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="semana">Lun–Vie 9–18 · Sáb 9–13</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="todo">Todos los días 9–24</button>
@@ -7288,6 +7308,7 @@
                     <button type="button" id="semana-copiar-btn" class="btn-secondary px-3 py-2 rounded-lg text-sm">Copiar día</button>
                 </div>
                 <div id="profesional-horarios" class="horario-semana"></div>
+                <p id="profesional-cobertura" class="cobertura-aviso hidden" role="status" aria-live="polite"></p>
 
                 <p class="setting-label" style="margin-top:16px">Bloqueo puntual</p>
                 <div class="profesional-config-grid">
@@ -7314,6 +7335,15 @@
                 </div>
                 <div id="profesional-badges" class="semana-leyenda" style="margin-top:8px;display:none" aria-label="Estado del profesional">
                     <span id="profesional-badge-estado" class="semana-badge"></span>
+                </div>
+                <div id="profesional-compartir" style="margin-top:14px">
+                    <label for="profesional-compartir-servicio" class="setting-label" style="margin:0">Compartir turnos disponibles</label>
+                    <div class="compartir-turnos-fila">
+                        <select id="profesional-compartir-servicio" aria-label="Servicio para compartir turnos"></select>
+                        <button type="button" id="profesional-compartir-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
+                    </div>
+                    <p class="setting-note" style="margin:8px 0 0">Se comparte la disponibilidad ya publicada en la base, no los cambios sin guardar. Si no aparece cupo, revisá que cada día tenga un bloque continuo suficiente para la duración del servicio (por ejemplo, 8 casillas seguidas para 120 min).</p>
+                    <p id="profesional-compartir-estado" class="setting-note" role="status" aria-live="polite" style="min-height:1em;margin:4px 0 0"></p>
                 </div>
             </div>
         </div>
@@ -14669,6 +14699,10 @@
                         miHorarioBtn.addEventListener('click', function () { abrirMiHorarioPropio(false); });
                     }
                 }
+                const navMiHorarioBtn = document.getElementById('nav-mi-horario');
+                if (navMiHorarioBtn) {
+                    navMiHorarioBtn.addEventListener('click', function () { abrirMiHorarioPropio(false); });
+                }
                 const miHorarioAjustesBtn = document.getElementById('mi-horario-ajustes-btn');
                 if (miHorarioAjustesBtn) miHorarioAjustesBtn.addEventListener('click', function () { abrirMiHorarioPropio(false); });
                 const miHorarioPresetBtn = document.getElementById('mi-horario-preset-btn');
@@ -16617,6 +16651,111 @@
             const compartirTurnosBtn = document.getElementById('compartir-turnos-btn');
             if (compartirTurnosBtn) compartirTurnosBtn.addEventListener('click', compartirTurnosDisponibles);
 
+            // T4 · Compartir turnos desde la gestión de horarios.
+            // Reutiliza la consulta de rango y el armado del resumen del bloque
+            // de Ajustes; siempre muestra lo que ya está publicado en la DB.
+            function pintarCompartirTurnosServiciosModal() {
+                const select = document.getElementById('profesional-compartir-servicio');
+                if (!select) return;
+                const actual = select.value;
+                const servicios = (store.servicios || []).filter(function (s) {
+                    return s && s.activo !== false;
+                });
+                select.textContent = '';
+                servicios.forEach(function (s) {
+                    const opt = document.createElement('option');
+                    opt.value = String(s.id);
+                    opt.textContent = s.nombre || ('Servicio ' + s.id);
+                    select.appendChild(opt);
+                });
+                if (actual && Array.prototype.some.call(select.options, function (o) {
+                    return o.value === actual;
+                })) {
+                    select.value = actual;
+                }
+                const boton = document.getElementById('profesional-compartir-btn');
+                if (boton) boton.disabled = !servicios.length;
+                const estado = document.getElementById('profesional-compartir-estado');
+                if (estado) estado.textContent = '';
+            }
+
+            async function compartirTurnosDesdeModal() {
+                const boton = document.getElementById('profesional-compartir-btn');
+                const select = document.getElementById('profesional-compartir-servicio');
+                const estado = document.getElementById('profesional-compartir-estado');
+                if (!boton || !select || !profesionalEditando) return;
+                if (!horariosProfesionalCargados) {
+                    if (estado) estado.textContent = 'No se pudieron cargar los horarios. Cerrá y volvé a abrir para compartir.';
+                    return;
+                }
+                if (hayCambiosHorarioSinPublicar()) {
+                    if (estado) estado.textContent = 'Hay cambios sin publicar. Tocá "Guardar y publicar" antes de compartir: se comparte lo que ya está publicado en la base.';
+                    return;
+                }
+                const servicioId = Number(select.value);
+                if (!servicioId) {
+                    if (estado) estado.textContent = 'No hay servicios activos para compartir.';
+                    return;
+                }
+                const nombreServicio = select.options[select.selectedIndex]
+                    ? select.options[select.selectedIndex].textContent : '';
+                const textoOriginal = boton.textContent;
+                boton.disabled = true;
+                boton.textContent = 'Buscando turnos…';
+                if (estado) estado.textContent = 'Buscando disponibilidad publicada…';
+                try {
+                    const dias = await pedirDisponibilidadParaCompartir(servicioId);
+                    const url = urlReservaSalon();
+                    const texto = construirResumenTurnosDisponibles(dias, nombreServicio, url, contexto.nombreSalon);
+                    if (!texto) {
+                        const dur = duracionMaximaActiva();
+                        const recordatorio = dur.minutos > 0
+                            ? ' Revisá que cada día tenga un bloque continuo suficiente para ' + dur.minutos +
+                              ' min (' + Math.ceil(dur.minutos / SEMANA_PASO) + ' casillas seguidas).'
+                            : ' Revisá que cada día tenga un bloque continuo suficiente para la duración del servicio.';
+                        if (estado) estado.textContent = 'No hay turnos publicados disponibles en los próximos ' +
+                            COMPARTIR_TURNOS_DIAS + ' días para este servicio.' + recordatorio;
+                        return;
+                    }
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({ title: 'Turnos disponibles · ' + (contexto.nombreSalon || 'GADU Turnos'), text: texto });
+                            if (estado) estado.textContent = 'Resumen compartido.';
+                            return;
+                        } catch (errorCompartir) {
+                            if (errorCompartir && errorCompartir.name === 'AbortError') {
+                                if (estado) estado.textContent = '';
+                                return;
+                            }
+                        }
+                    }
+                    const ventana = window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+                    if (ventana) {
+                        if (estado) estado.textContent = 'Abriendo WhatsApp con el resumen…';
+                        return;
+                    }
+                    let copiado = false;
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(texto);
+                            copiado = true;
+                        }
+                    } catch (errorCopiar) { copiado = false; }
+                    if (estado) estado.textContent = copiado
+                        ? 'No se pudo abrir WhatsApp: el resumen se copió al portapapeles.'
+                        : 'No se pudo compartir ni copiar el resumen.';
+                } catch (error) {
+                    console.error('No se pudieron compartir los turnos desde el horario:', error);
+                    if (estado) estado.textContent = 'No se pudo consultar la disponibilidad publicada. Probá de nuevo en un momento.';
+                } finally {
+                    boton.disabled = false;
+                    boton.textContent = textoOriginal;
+                }
+            }
+
+            const compartirProfesionalBtn = document.getElementById('profesional-compartir-btn');
+            if (compartirProfesionalBtn) compartirProfesionalBtn.addEventListener('click', compartirTurnosDesdeModal);
+
             function pintarGaduControl() {
                 const landing = document.getElementById('gadu-control-landing');
                 const catalogo = document.getElementById('gadu-control-catalogo');
@@ -17886,15 +18025,19 @@
             function estadoHorarioMiembro(miembro, horarios) {
                 const filas = (horarios || []).filter(function (h) { return h.miembro_id === miembro.id; });
                 const activas = filas.some(function (h) { return h.activo !== false; });
+                const cobertura = activas ? evaluarCoberturaHorario(filas) : null;
+                const sinCupo = cobertura && cobertura.cortos.length
+                    ? { texto: 'Publicado · falta bloque de ' + cobertura.minutos + ' min', clase: 'sin-cupo' }
+                    : null;
                 const tieneFlag = Object.prototype.hasOwnProperty.call(miembro, 'horario_publicado_en');
                 if (tieneFlag) {
                     if (!miembro.horario_publicado_en) return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
-                    if (activas) return { texto: 'Publicado', clase: 'publicado' };
+                    if (activas) return sinCupo || { texto: 'Publicado', clase: 'publicado' };
                     if (!filas.length && miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
                     return { texto: 'Cerrado', clase: 'cerrado' };
                 }
                 // Compatibilidad mientras i138 no esté aplicada: inferir de filas/legado.
-                if (activas) return { texto: 'Publicado', clase: 'publicado' };
+                if (activas) return sinCupo || { texto: 'Publicado', clase: 'publicado' };
                 if (filas.length) return { texto: 'Cerrado', clase: 'cerrado' };
                 if (miembro.horarios_legacy === true) return { texto: 'Publicado', clase: 'publicado' };
                 return { texto: 'Sin horario publicado', clase: 'sin-publicar' };
@@ -17938,7 +18081,7 @@
                     if (esOwner()) {
                         const { data: horariosData, error: errorHorarios } = await supabase
                             .from('profesional_horarios')
-                            .select('miembro_id, activo')
+                            .select('miembro_id, dia_semana, hora_inicio, hora_fin, activo')
                             .eq('salon_id', contexto.salonId);
                         if (!errorHorarios) horariosSalon = horariosData || [];
                     }
@@ -18032,6 +18175,7 @@
             let horariosOriginales = {};
             let diasGrillaTocados = {};
             let diasPrecisionExacta = {};
+            let horarioPublicadoSerializado = '';
 
             function minutosDeHora(valor) {
                 const partes = String(valor || '').split(':');
@@ -18049,6 +18193,85 @@
 
             function diaCorto(dia) {
                 return String(DIAS_SEMANA[dia] || '').slice(0, 3);
+            }
+
+            // T2 · cobertura real de la grilla:
+            // cada casilla representa 15 min; un servicio necesita un bloque
+            // continuo de al menos su duración (p. ej. 8 casillas = 120 min).
+            function duracionMaximaActiva() {
+                const activos = (store.servicios || []).filter(function (s) {
+                    return s && s.activo !== false && Number(s.duracion_minutos) > 0;
+                });
+                let minutos = 0;
+                let nombres = [];
+                activos.forEach(function (s) {
+                    const d = Number(s.duracion_minutos) || 0;
+                    if (d > minutos) {
+                        minutos = d;
+                        nombres = [String(s.nombre || 'Servicio')];
+                    } else if (d === minutos) {
+                        nombres.push(String(s.nombre || 'Servicio'));
+                    }
+                });
+                return { minutos: minutos, nombres: nombres };
+            }
+
+            function bloquesContinuosDia(horarios, dia) {
+                const rangos = [];
+                (horarios || []).forEach(function (h) {
+                    if (!h || h.activo === false) return;
+                    if (Number(h.dia_semana) !== Number(dia)) return;
+                    const inicio = minutosDeHora(h.hora_inicio);
+                    const fin = minutosDeHora(h.hora_fin);
+                    if (inicio == null || fin == null || fin <= inicio) return;
+                    rangos.push([inicio, fin]);
+                });
+                rangos.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+                const fusionados = [];
+                rangos.forEach(function (r) {
+                    const ultimo = fusionados[fusionados.length - 1];
+                    if (ultimo && r[0] <= ultimo[1]) ultimo[1] = Math.max(ultimo[1], r[1]);
+                    else fusionados.push([r[0], r[1]]);
+                });
+                return fusionados;
+            }
+
+            function maxBloqueContinuoDia(horarios, dia) {
+                return bloquesContinuosDia(horarios, dia).reduce(function (max, r) {
+                    return Math.max(max, r[1] - r[0]);
+                }, 0);
+            }
+
+            function maxBloqueContinuoGeneral(horarios) {
+                let max = 0;
+                SEMANA_DIAS.forEach(function (dia) {
+                    max = Math.max(max, maxBloqueContinuoDia(horarios, dia));
+                });
+                return max;
+            }
+
+            function evaluarCoberturaHorario(horarios) {
+                const duracion = duracionMaximaActiva();
+                const dias = [];
+                SEMANA_DIAS.forEach(function (dia) {
+                    const max = maxBloqueContinuoDia(horarios, dia);
+                    if (max > 0) dias.push({ dia: dia, max: max });
+                });
+                const cortos = duracion.minutos > 0
+                    ? dias.filter(function (d) { return d.max < duracion.minutos; })
+                    : [];
+                return { minutos: duracion.minutos, nombres: duracion.nombres, dias: dias, cortos: cortos };
+            }
+
+            function resumenDuracionMaxima(cob) {
+                const nombres = (cob.nombres || []).slice(0, 3).join(', ');
+                return cob.minutos + ' min' + (nombres ? ' (' + nombres + (cob.nombres.length > 3 ? ', …' : '') + ')' : '');
+            }
+
+            function detalleDiasCortos(cob) {
+                return (cob.cortos || []).map(function (d) {
+                    return diaCorto(d.dia) + ' (' + d.max + ' min)';
+                }).join(', ');
             }
 
             function prepararGrilla(horarios) {
@@ -18142,6 +18365,7 @@
                 const cont = document.getElementById('profesional-horarios');
                 if (!cont) return;
                 horariosGrilla = prepararGrilla(horarios);
+                horarioPublicadoSerializado = JSON.stringify(leerHorariosGrilla());
                 cont.textContent = '';
                 actualizarControlesGrilla();
 
@@ -18237,6 +18461,30 @@
                 }
             }
 
+            function actualizarAvisoCobertura() {
+                const aviso = document.getElementById('profesional-cobertura');
+                if (!aviso) return;
+                const cob = evaluarCoberturaHorario(leerHorariosGrilla());
+                aviso.classList.remove('alerta', 'ok');
+                aviso.textContent = '';
+                if (!cob.minutos || !cob.dias.length) {
+                    aviso.classList.add('hidden');
+                    return;
+                }
+                const casillas = Math.ceil(cob.minutos / SEMANA_PASO);
+                if (!cob.cortos.length) {
+                    aviso.classList.add('ok');
+                    aviso.textContent = 'Cobertura OK: todos los días con horario tienen un bloque continuo de al menos ' +
+                        cob.minutos + ' min (' + casillas + ' casillas seguidas).';
+                } else {
+                    aviso.classList.add('alerta');
+                    aviso.textContent = 'Atención: el servicio más largo dura ' + resumenDuracionMaxima(cob) +
+                        ' y estos días no tienen un bloque continuo suficiente: ' + detalleDiasCortos(cob) +
+                        '. Marcá ' + casillas + ' casillas seguidas por cada inicio (cada casilla son 15 min) y volvé a publicar.';
+                }
+                aviso.classList.remove('hidden');
+            }
+
             function actualizarNotaGrilla() {
                 const cont = document.getElementById('profesional-horarios');
                 if (!cont) return;
@@ -18246,6 +18494,7 @@
                 if (botonGuardar && !esStaff()) {
                     botonGuardar.textContent = hayCambiosHorarioEnGrilla() ? 'Guardar y publicar' : 'Guardar perfil';
                 }
+                actualizarAvisoCobertura();
                 if (!vacio) {
                     if (existente) existente.remove();
                     return;
@@ -18275,6 +18524,10 @@
 
             function hayCambiosHorarioEnGrilla() {
                 return Object.keys(diasGrillaTocados).some(function (dia) { return !!diasGrillaTocados[dia]; });
+            }
+
+            function hayCambiosHorarioSinPublicar() {
+                return JSON.stringify(leerHorariosGrilla()) !== horarioPublicadoSerializado;
             }
 
             function hayDiaExactoModificado() {
@@ -18468,6 +18721,7 @@
 
                 if (!esStaff()) await pintarServiciosProfesional(miembro);
                 await pintarBloqueosProfesional(miembro);
+                pintarCompartirTurnosServiciosModal();
                 abrirModal(document.getElementById('profesional-modal'));
             }
 
@@ -18525,6 +18779,17 @@
                     }
                     return;
                 }
+                const cobertura = evaluarCoberturaHorario(horarios);
+                if (publicarHorario && cobertura.cortos.length) {
+                    if (errorEl) {
+                        errorEl.textContent = 'No se publicó: el servicio más largo dura ' + resumenDuracionMaxima(cobertura) +
+                            ' y estos días no tienen un bloque continuo suficiente: ' + detalleDiasCortos(cobertura) +
+                            '. Marcá ' + Math.ceil(cobertura.minutos / SEMANA_PASO) +
+                            ' casillas seguidas por cada inicio y volvé a intentar.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    return;
+                }
                 const textoBoton = boton ? boton.innerHTML : '';
 
                 async function ejecutarGuardado() {
@@ -18536,6 +18801,7 @@
                                 p_horarios: horarios
                             });
                             if (resStaff.error) throw resStaff.error;
+                            horarioPublicadoSerializado = JSON.stringify(horarios);
                             if (estado) estado.textContent = 'Publicado';
                             mostrarBanner('Horario publicado.', 'ok');
                             await renderMiembros();
@@ -18558,14 +18824,20 @@
                         // explícitamente para que no quede solo un "Guardado ✓" engañoso.
                         const quedaSinPublicar = !publicarHorario &&
                             !(profesionalEditando && profesionalEditando.horario_publicado_en);
+                        const coberturaInsuficiente = !publicarHorario && cobertura.cortos.length > 0;
                         if (estado) estado.textContent = quedaSinPublicar
                             ? 'Guardado ✓ · horario sin publicar'
-                            : 'Guardado ✓';
+                            : (coberturaInsuficiente
+                                ? 'Guardado ✓ · horario publicado sin bloque para ' + cobertura.minutos + ' min'
+                                : 'Guardado ✓');
                         if (quedaSinPublicar) {
                             mostrarBanner('Perfil guardado, pero el horario todavía no está publicado: en la grilla marcá tus horarios y tocá "Guardar y publicar" para que aparezcan en el turnero público.', 'error', { duracion: 12000 });
+                        } else if (coberturaInsuficiente) {
+                            mostrarBanner('Perfil guardado, pero el horario publicado no tiene un bloque continuo suficiente: el servicio más largo dura ' + resumenDuracionMaxima(cobertura) + ' y estos días no llegan: ' + detalleDiasCortos(cobertura) + '. Abrí la grilla, marcá ' + Math.ceil(cobertura.minutos / SEMANA_PASO) + ' casillas seguidas por cada inicio y tocá "Guardar y publicar".', 'error', { duracion: 12000 });
                         } else {
                             mostrarBanner('Profesional actualizado.', 'ok');
                         }
+                        if (publicarHorario) horarioPublicadoSerializado = JSON.stringify(horarios);
                         await renderMiembros();
                     } catch (error) {
                         console.error('No se pudo guardar el profesional:', error);
