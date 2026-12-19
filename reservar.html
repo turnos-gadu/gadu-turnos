@@ -526,6 +526,36 @@
         return profesionalPorId(select.value);
       }
 
+      // T2 · el badge "Cerrado hoy" sale de la disponibilidad real del día;
+      // NO se infiere de cuántos servicios tenga mapeados el profesional.
+      function limpiarBadgeCerradoHoy() {
+        var cont = $('profesionales-chips');
+        if (!cont) return;
+        Array.prototype.forEach.call(cont.querySelectorAll('.chip-badge.cerrado'), function (b) {
+          if (b && b.parentNode) b.parentNode.removeChild(b);
+        });
+      }
+
+      function actualizarBadgeCerradoHoy(profesionalId, resultadoHoy) {
+        limpiarBadgeCerradoHoy();
+        if (!profesionalId || String(profesionalId) === '__any__' || !resultadoHoy) return;
+        if (!resultadoHoy.cerrado) return;
+        if (Array.isArray(resultadoHoy.slots) && resultadoHoy.slots.length) return;
+        var cont = $('profesionales-chips');
+        if (!cont) return;
+        var chips = cont.querySelectorAll('.chip');
+        var chip = null;
+        Array.prototype.forEach.call(chips, function (c) {
+          if (c.dataset && c.dataset.id === String(profesionalId)) chip = c;
+        });
+        if (!chip) return;
+        var badge = document.createElement('span');
+        badge.className = 'chip-badge cerrado';
+        badge.textContent = 'Cerrado hoy';
+        chip.appendChild(document.createTextNode(' '));
+        chip.appendChild(badge);
+      }
+
       function pintarProfesionales() {
         var select = $('reserva-profesional');
         var cont = $('profesionales-chips');
@@ -537,7 +567,7 @@
         // respeta horarios_legacy y devuelve el campo publicado). Si la RPC
         // vieja no trae el campo, se conserva el comportamiento anterior.
         // I147 � solo profesionales con horario publicado (publicado=true).
-        // Legado (publicado=null) se oculta. Publicado con 0 tramos = "Cerrado hoy".
+        // Legado (publicado=null) se oculta; el badge se deriva de la disponibilidad.
         lista = lista.filter(function (p) { return p && p.publicado === true; });
         PROFESIONALES = lista;
         PROFESIONAL_ETIQUETAS = {};
@@ -602,19 +632,7 @@
             chip.type = 'button';
             chip.className = 'chip';
             chip.dataset.id = String(prof.id);
-            // I147: badge para cerrado hoy / legacy
-            var chipHtml = etiqueta;
-            if (prof.publicado === true) {
-              // Verificar si tiene tramos (simplificado: asumimos que si tiene servicios, tiene tramos)
-              // En realidad deberíamos consultar disponibilidad, pero por UI simple:
-              var tieneTramos = prof.servicios && prof.servicios.length > 0;
-              if (!tieneTramos) {
-                chipHtml += ' <span class="chip-badge cerrado">Cerrado hoy</span>';
-              }
-            } else if (prof.publicado === false) {
-              chipHtml += ' <span class="chip-badge legacy">Horario legacy</span>';
-            }
-            chip.innerHTML = chipHtml;
+            chip.textContent = etiqueta;
             chip.addEventListener('click', function () { elegirProfesional(prof.id); });
             cont.appendChild(chip);
           }
@@ -877,6 +895,7 @@
         var estado = $('dias-estado');
         var fechaInput = $('reserva-fecha');
         if (!cont || !SALON || !fechaInput) return;
+        limpiarBadgeCerradoHoy();
         if (!PROFESIONALES.length) {
           cont.textContent = '';
           if (estado) { estado.textContent = ''; estado.classList.add('oculto'); }
@@ -929,6 +948,7 @@
         // Un `null` es fallo de consulta; `{slots:[]}` es respuesta válida sin cupo.
         var fallidos = resultados.filter(function (r) { return r === null; }).length;
         var consultados = resultados.length - fallidos;
+        actualizarBadgeCerradoHoy(profesionalId, resultados[0] || null);
 
         // Solo se cachea lo que vino del rango y sirvió al menos un día.
         if (vinoDeRango && consultados > 0) guardarSlotsRango(servicio, profesionalId, fechas, diasRango);

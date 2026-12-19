@@ -25,14 +25,14 @@ test('I147 · reservar.html oculta legado (publicado=null)', () => {
   assert.doesNotMatch(reservar, /p\.publicado !== false/);
 });
 
-test('I147 · reservar.html muestra badge "Cerrado hoy" para publicados sin tramos', () => {
+test('T2/I149 · reservar.html deriva "Cerrado hoy" de la disponibilidad real', () => {
+  assert.match(reservar, /function actualizarBadgeCerradoHoy\(profesionalId, resultadoHoy\)/);
   assert.match(reservar, /chip-badge cerrado/);
   assert.match(reservar, /Cerrado hoy/);
-});
-
-test('I147 · reservar.html muestra badge "Horario legacy" para legacy', () => {
-  assert.match(reservar, /chip-badge legacy/);
-  assert.match(reservar, /Horario legacy/);
+  assert.match(reservar, /actualizarBadgeCerradoHoy\(profesionalId, resultados\[0\] \|\| null\);/);
+  // Ya no se infiere de servicios ni de un branch legacy inalcanzable.
+  assert.doesNotMatch(reservar, /chip-badge legacy/);
+  assert.doesNotMatch(reservar, /Horario legacy/);
 });
 
 test('I147 · estado vacío diferencia "nadie publicó" vs "todos cerrados"', () => {
