@@ -23,10 +23,12 @@ function extraerFuncion() {
   return portal.slice(inicio, fin);
 }
 
-test('F-15 · portal interpreta fecha+hora como Argentina UTC-3 fijo', () => {
+test('F-15/T-01 · portal interpreta fecha+hora con la zona IANA y sin offset fijo', () => {
   const fn = extraerFuncion();
-  assert.match(fn, /-03:00/);
+  // T-01: se elimina el offset fijo -03:00; el instante se resuelve vía IANA.
+  assert.doesNotMatch(fn, /-03:00/);
   assert.match(fn, /timeZone: "America\/Argentina\/Buenos_Aires"/);
+  assert.match(fn, /Intl\.DateTimeFormat\(/);
   assert.doesNotMatch(fn, /new Date\(String\(fecha\) \+ "T" \+ String\(hora \|\| "00:00"\)\);/);
 });
 

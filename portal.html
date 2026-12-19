@@ -219,11 +219,35 @@
 
       function fechaLegible(fecha, hora) {
         try {
-          // La hora que llega de la base es hora de pared de Argentina (UTC-3 fijo).
-          // Sin el offset, JS la interpretaba en la zona local del navegador y al
-          // formatearla en Buenos Aires se corría la hora y a veces el día.
+          // La fecha/hora que llega de la base es hora de pared de Argentina.
+          // Se resuelve el instante real con la zona IANA (sin offset fijo):
+          // así soporta cambios históricos/de DST y no depende del TZ del equipo.
           var horaTexto = String(hora || "00:00").trim();
-          var d = new Date(String(fecha) + "T" + horaTexto + "-03:00");
+          var fm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fecha || "").trim());
+          var hm = /^(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(horaTexto);
+          if (!fm || !hm) return String(fecha) + " " + String(hora || "");
+          var anio = Number(fm[1]), mes = Number(fm[2]), dia = Number(fm[3]);
+          var hh = Number(hm[1]), mm = Number(hm[2]), ss = Number(hm[3] || 0);
+          if (hh > 23 || mm > 59 || ss > 59) return String(fecha) + " " + String(hora || "");
+          var reloj = Date.UTC(anio, mes - 1, dia, hh, mm, ss);
+          var fmtZona = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Argentina/Buenos_Aires",
+            year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit",
+            hourCycle: "h23"
+          });
+          function relojEnZona(ms) {
+            var partes = fmtZona.formatToParts(new Date(ms));
+            var p = {};
+            for (var i = 0; i < partes.length; i++) p[partes[i].type] = partes[i].value;
+            return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day),
+              Number(p.hour) % 24, Number(p.minute), Number(p.second));
+          }
+          var desfase = relojEnZona(reloj) - reloj;
+          var instante = reloj - desfase;
+          var desfaseReal = relojEnZona(instante) - instante;
+          if (desfaseReal !== desfase) instante = reloj - desfaseReal;
+          var d = new Date(instante);
           if (isNaN(d.getTime())) return String(fecha) + " " + String(hora || "");
           return new Intl.DateTimeFormat("es-AR", {
             weekday: "short", day: "2-digit", month: "short",
