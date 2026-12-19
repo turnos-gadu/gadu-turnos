@@ -45,20 +45,53 @@ test('arranque Â· dbReady resuelve sin onsuccess cuando IndexedDB estÃ¡ bloq
   assert.match(bloque, /otra pestaña impide la apertura/);
 });
 
-test('arranque Â· watchdog de 18 s libera candados y oculta telÃ³n si la app no carga', () => {
+test('arranque · watchdog de 18 s chequea el telón visible y libera candados', () => {
   const inicio = index.indexOf('async function iniciarApp(session) {');
-  assert.ok(inicio > 0, 'no se encontrÃ³ iniciarApp');
+  assert.ok(inicio > 0, 'no se encontró iniciarApp');
   const bloque = index.slice(inicio);
   // watchdog con temporizador de 18 s
   assert.match(bloque, /var watchdogArranque\s*=\s*setTimeout\(function\s*\(\)\s*\{/);
   assert.match(bloque, /18000\);/);
-  // guarda: si ya estÃ¡ en app-lista o login-listo, no actÃºa
-  assert.match(bloque, /app-lista/);
-  assert.match(bloque, /login-listo/);
-  // libera candados y oculta telÃ³n
-  assert.match(bloque, /authEnProgreso\s*=\s*false;/);
-  assert.match(bloque, /appIniciada\s*=\s*false;/);
-  assert.match(bloque, /ocultarPantallaCarga\(\);/);
-  assert.match(bloque, /mostrarLogin\('La agenda tard/);
-  assert.match(bloque, /demasiado en cargar/);
+
+  const wStart = bloque.indexOf('var watchdogArranque');
+  const wEnd = bloque.indexOf('}, 18000);', wStart) + '}, 18000);'.length;
+  assert.ok(wStart >= 0 && wEnd > wStart, 'no se encontró el callback del watchdog');
+  const watchdog = bloque.slice(wStart, wEnd);
+
+  // T-02: la guarda es la visibilidad real del telón, no las clases del body.
+  assert.match(watchdog, /getElementById\('pantalla-carga'\)/);
+  assert.match(watchdog, /classList\.contains\('oculto'\)/);
+  assert.doesNotMatch(watchdog, /classList\.contains\('app-lista'\)/);
+  assert.doesNotMatch(watchdog, /classList\.contains\('login-listo'\)/);
+
+  // Invalida la corrida colgada, libera candados, oculta el telón y avisa.
+  assert.match(watchdog, /cuentaEpoch \+= 1;/);
+  assert.match(watchdog, /authEnProgreso\s*=\s*false;/);
+  assert.match(watchdog, /appIniciada\s*=\s*false;/);
+  assert.match(watchdog, /ocultarPantallaCarga\(\);/);
+  assert.match(watchdog, /mostrarLogin\('La agenda tard/);
+  assert.match(watchdog, /demasiado en cargar/);
+});
+
+test('arranque · pasos críticos tienen timeout acotado con Promise.race', () => {
+  const hStart = index.indexOf('function conTimeoutArranque(');
+  const hEnd = index.indexOf('async function arrancar(', hStart);
+  assert.ok(hStart > 0 && hEnd > hStart, 'falta conTimeoutArranque');
+  const helper = index.slice(hStart, hEnd);
+  assert.match(helper, /Promise\.race\(/);
+  assert.match(helper, /setTimeout\(/);
+  assert.match(helper, /clearTimeout\(/);
+
+  const aStart = index.indexOf('async function arrancar(columnasListas) {');
+  const aEnd = index.indexOf('async function iniciarApp(session) {', aStart);
+  assert.ok(aStart > 0 && aEnd > aStart, 'falta arrancar');
+  const arrancar = index.slice(aStart, aEnd);
+  assert.match(arrancar, /conTimeoutArranque\(columnasListas \|\| detectarColumnas\(\), 12000, 'detectarColumnas'\)/);
+  assert.match(arrancar, /conTimeoutArranque\(cargarTodo\(\), 12000, 'cargarTodo'\)/);
+  assert.match(arrancar, /conTimeoutArranque\(loadAppointments\(\), 12000, 'loadAppointments'\)/);
+
+  const iStart = index.indexOf('async function iniciarApp(session) {');
+  const iEnd = index.indexOf('// I51', iStart);
+  const iniciar = index.slice(iStart, iEnd);
+  assert.match(iniciar, /conTimeoutArranque\(paletasListas, 12000, 'paletasListas'\)/);
 });

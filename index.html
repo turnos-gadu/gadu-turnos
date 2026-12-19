@@ -11937,6 +11937,26 @@
                 ocultarPantallaCarga();
             }
 
+            // T-02 · límite de tiempo por paso de red del arranque. Si una
+            // consulta/RPC queda colgada, seguimos con lo ya cargado; el
+            // watchdog de 18 s sigue siendo la red de seguridad global.
+            function conTimeoutArranque(promesa, ms, etiqueta) {
+                var temporizador = null;
+                var limite = new Promise(function (resolve) {
+                    temporizador = setTimeout(function () {
+                        console.warn('Arranque · ' + etiqueta + ' superó ' + ms + ' ms; seguimos con lo cargado.');
+                        resolve();
+                    }, ms);
+                });
+                return Promise.race([Promise.resolve(promesa), limite]).then(function (valor) {
+                    if (temporizador) clearTimeout(temporizador);
+                    return valor;
+                }, function (error) {
+                    if (temporizador) clearTimeout(temporizador);
+                    throw error;
+                });
+            }
+
             async function arrancar(columnasListas) {
                 cargarPeriodo();
                 cargarFiltroDeudas();
@@ -11944,9 +11964,9 @@
                 if (!calendarioIniciado) { initCalendar(); calendarioIniciado = true; }
                 // La detección de columnas arranca antes (en paralelo con el plan)
                 // y se espera recién antes de leer turnos.
-                await (columnasListas || detectarColumnas());
-                await cargarTodo();
-                await loadAppointments();
+                await conTimeoutArranque(columnasListas || detectarColumnas(), 12000, 'detectarColumnas');
+                await conTimeoutArranque(cargarTodo(), 12000, 'cargarTodo');
+                await conTimeoutArranque(loadAppointments(), 12000, 'loadAppointments');
                 showView('calendar');
                 dateFilter.value = todayISO();
                 pintarFiltroDeudas();
@@ -11969,13 +11989,18 @@
                 // Fix 2: watchdog de arranque (18 s). Si el telón sigue visible,
                 // liberamos candados y mostramos aviso para no congelar la pantalla.
                 var watchdogArranque = setTimeout(function () {
-                    if (!document.body.classList.contains('app-lista') && !document.body.classList.contains('login-listo')) {
-                        console.warn('Watchdog: arranque superó 18 s sin resolver; liberando candados.');
-                        ocultarPantallaCarga();
-                        authEnProgreso = false;
-                        appIniciada = false;
-                        mostrarLogin('La agenda tardó demasiado en cargar. Revisá la conexión e intentá de nuevo.');
-                    }
+                    var pantalla = document.getElementById('pantalla-carga');
+                    if (!pantalla || pantalla.classList.contains('oculto')) return;
+                    console.warn('Watchdog: arranque superó 18 s sin resolver; liberando candados.');
+                    // T-02: app-lista ya no neutraliza el watchdog: el telón
+                    // puede seguir visible mientras arrancar() espera red.
+                    // Invalidamos esta corrida para que una promesa que
+                    // resuelva tarde no vuelva a mostrar la app sobre el login.
+                    cuentaEpoch += 1;
+                    authEnProgreso = false;
+                    appIniciada = false;
+                    ocultarPantallaCarga();
+                    mostrarLogin('La agenda tardó demasiado en cargar. Revisá la conexión e intentá de nuevo.');
                 }, 18000);
 
                 // I56: plan fresco en cada sesión (no arrastrar el de una cuenta previa).
@@ -12062,7 +12087,7 @@
                     await arrancar(columnasListas);
                     if (epochInicio !== cuentaEpoch) return;
                     // Paletas resueltas antes de mostrar la app (evita flash de tema).
-                    await paletasListas;
+                    await conTimeoutArranque(paletasListas, 12000, 'paletasListas');
                     if (epochInicio !== cuentaEpoch) return;
                     mostrarSeccion("agenda");
                     // I98 · sesión válida y app lista: recién acá se libera el
