@@ -3123,6 +3123,38 @@
         .nav-item.red-item:hover { background: var(--blush-2); }
         .nav-item.red-item i { color: var(--ink); }
 
+        /* Accesos directos a Ajustes (Servicios / Miembros / Historial): submenú del sidebar. */
+        .sidebar-subnav {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            margin: 0 0 4px 14px;
+            padding-left: 8px;
+            border-left: 1px solid var(--line);
+        }
+        .nav-subitem {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            min-height: 34px;
+            padding: 6px 10px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--ink-soft);
+            font-family: 'Inter', sans-serif;
+            font-size: 12.5px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color .16s ease, color .16s ease;
+        }
+        .nav-subitem i { width: 16px; text-align: center; font-size: 12px; }
+        .nav-subitem:hover { background: var(--blush-2); color: var(--ink); }
+        .nav-subitem.active { background: var(--blush-2); color: var(--ink); box-shadow: inset 3px 0 0 var(--gold); }
+        .nav-subitem:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
         .bottom-nav {
             display: flex;
             position: fixed;
@@ -5709,6 +5741,17 @@
                 <button type="button" class="nav-item" data-section="ajustes">
                     <i class="fas fa-sliders-h" aria-hidden="true"></i> Ajustes
                 </button>
+                <div class="sidebar-subnav" id="submenu-ajustes" aria-label="Accesos directos de Ajustes">
+                    <button type="button" class="nav-item nav-subitem nav-ajuste-atajo" data-ajustes-destino="servicios" aria-controls="panel-servicios">
+                        <i class="fas fa-cut" aria-hidden="true"></i> Servicios
+                    </button>
+                    <button type="button" class="nav-item nav-subitem nav-ajuste-atajo" data-ajustes-destino="miembros" aria-controls="panel-miembros">
+                        <i class="fas fa-users" aria-hidden="true"></i> Miembros del salón
+                    </button>
+                    <button type="button" class="nav-item nav-subitem nav-ajuste-atajo" data-ajustes-destino="historial" aria-controls="historial-profesional-card">
+                        <i class="fas fa-history" aria-hidden="true"></i> Historial por profesional
+                    </button>
+                </div>
             </nav>
             <div class="sidebar-foot">
                 <hr style="border: none; border-top: 1px solid var(--line); margin: 0 12px 8px; opacity: 0.6;">
@@ -7878,6 +7921,11 @@
                 document.querySelectorAll('.nav-item[data-section="inicio"], .nav-item[data-section="finanzas"]').forEach(function (boton) {
                     boton.classList.toggle('hidden', staff);
                 });
+                // Los accesos directos a Servicios/Miembros/Historial son solo de la dueña:
+                // staff no ve esos paneles de Ajustes.
+                document.querySelectorAll('.nav-ajuste-atajo').forEach(function (boton) {
+                    boton.classList.toggle('hidden', staff);
+                });
                 const panelServicios = document.getElementById('panel-servicios');
                 if (panelServicios) panelServicios.classList.toggle('hidden', staff);
                 const panelMiembros = document.getElementById('panel-miembros');
@@ -8999,6 +9047,11 @@
                     if (activo) item.setAttribute('aria-current', 'page');
                     else item.removeAttribute('aria-current');
                 });
+                // Los atajos internos de Ajustes solo quedan marcados si se llegó por ellos.
+                document.querySelectorAll('.nav-ajuste-atajo').forEach(function(atajo) {
+                    atajo.classList.remove('active');
+                    atajo.removeAttribute('aria-current');
+                });
                 if (sectionTitle) sectionTitle.textContent = SECCIONES[destino] ? SECCIONES[destino].titulo : 'GADU Turnos';
                 if (sectionSub) sectionSub.textContent = SECCIONES[destino] ? SECCIONES[destino].sub : 'Panel de control';
                 if (nuevoTurnoBtn) nuevoTurnoBtn.classList.toggle('hidden', destino !== 'agenda');
@@ -9023,6 +9076,40 @@
                         showView('calendar');
                     }
                     mostrarSeccion(item.dataset.section);
+                });
+            });
+
+            // ── accesos directos del menú lateral a paneles de Ajustes ──
+            var AJUSTES_DESTINOS = {
+                servicios: 'panel-servicios',
+                miembros: 'panel-miembros',
+                historial: 'historial-profesional-card'
+            };
+
+            function irAAjustes(destino) {
+                var idObjetivo = AJUSTES_DESTINOS[destino];
+                if (!idObjetivo || esStaff()) return;
+                mostrarSeccion('ajustes');
+                var objetivo = document.getElementById(idObjetivo);
+                if (!objetivo) return;
+                document.querySelectorAll('.nav-ajuste-atajo').forEach(function(boton) {
+                    var esActivo = boton.getAttribute('data-ajustes-destino') === destino;
+                    boton.classList.toggle('active', esActivo);
+                    if (esActivo) boton.setAttribute('aria-current', 'location');
+                    else boton.removeAttribute('aria-current');
+                });
+                // mostrarSeccion() manda el scroll arriba: esperamos un instante a
+                // que la sección quede pintada y bajamos al panel pedido.
+                setTimeout(function() {
+                    if (objetivo.scrollIntoView) {
+                        objetivo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }, 60);
+            }
+
+            document.querySelectorAll('.nav-ajuste-atajo').forEach(function(boton) {
+                boton.addEventListener('click', function() {
+                    irAAjustes(boton.getAttribute('data-ajustes-destino'));
                 });
             });
 
