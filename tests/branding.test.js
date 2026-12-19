@@ -77,7 +77,7 @@ test('branding · index, reservar, portal, soporte y admin usan el emblema', () 
 test('branding · manifest, SW y generador quedan alineados', () => {
   assert.match(manifest, /favicon-16\.png\?v=8/);
   assert.match(manifest, /icon-maskable-512\.png\?v=8/);
-  assert.match(sw, /const CACHE = 'gadu-turnos-v35';/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v36';/);
   assert.match(sw, /'gadu-turnos-emblem\.png'/);
   assert.match(sw, /'og-gadu-turnos\.png'/);
   assert.doesNotMatch(sw, /logo azul gadu|logo blanco gadu/);

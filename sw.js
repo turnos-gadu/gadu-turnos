@@ -2,9 +2,9 @@
 // Red primero; cache como respaldo. Precarga el shell para que la app abra
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
-// GADU v35: bump por nuevo emblema naranja/teal, OG y assets PWA.
+// GADU v36: orb animado de carga (thinking-orbs) y shell actualizado.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v35';
+const CACHE = 'gadu-turnos-v36';
 // Causa 3 · red colgada: la navegación no espera más de 8 s al servidor; al
 // agotarse se aborta el fetch y el catch sirve el respaldo en caché.
 const TIMEOUT_NAVEGACION_MS = 8000;
@@ -21,6 +21,8 @@ const SHELL = [
     'legal.css',
     'sentry-init.js',
     'vendor/sentry.browser.min.js',
+    'vendor/thinking-orbs/engine.es.js',
+    'vendor/thinking-orbs-splash.js',
     'styles.css',
     'gadu-temas.css',
     'gadu-turnos-emblem.png',
