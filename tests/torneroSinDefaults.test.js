@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Tornero · grilla semanal visual sin defaults fantasma.
  *
  * La UI ya no usa filas 09–20 por día: pinta una grilla de 15 minutos,
@@ -58,7 +58,14 @@ test('tornero · la grilla no guarda rangos inválidos', () => {
   assert.match(guardar, /const horarios = leerHorariosGrilla\(\);/);
   assert.match(html, /hora_fin: horaDeMinutos\(previo \+ SEMANA_PASO\) \+ ':00'/);
   assert.match(html, /SEMANA_INICIO = 8 \* 60/);
-  assert.match(html, /SEMANA_FIN = 20 \* 60/);
+  assert.match(html, /SEMANA_FIN = 24 \* 60/);
+});
+
+test('tornero · preset "todo" cubre hasta las 24:00 (mismo día, sin cruzar medianoche)', () => {
+  assert.match(html, /data-preset="todo">Todos los días 9–24</);
+  const preset = bloque('function aplicarPresetHorarios(tipo) {', 'function copiarDiaGrilla() {');
+  assert.match(preset, /marcarDia\(dia, '09:00', '24:00'\)/);
+  assert.doesNotMatch(preset, /marcarDia\(dia, '09:00', '20:00'\)/);
 });
 
 test('tramo 1 · publicar semana vacía pide confirmación explícita', () => {

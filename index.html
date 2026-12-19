@@ -3291,6 +3291,13 @@
             color: #FBF7F3;
         }
         #pantalla-carga.oculto { display: none !important; }
+        .carga-orb-wrap {
+            width: 64px; height: 64px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .carga-orb { display: block; width: 64px; height: 64px; }
+        .carga-orb.oculto { display: none; }
+        .carga-spinner.oculto { display: none; }
         .carga-spinner {
             width: 44px; height: 44px;
             border-radius: 50%;
@@ -5089,6 +5096,29 @@
         .link-reserva-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
         .link-reserva-acciones .btn-primary,
         .link-reserva-acciones .btn-secondary { min-height: 40px; white-space: nowrap; }
+        .compartir-turnos {
+            flex: 1 1 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 1px solid var(--line);
+            padding-top: 12px;
+        }
+        .compartir-turnos-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .compartir-turnos-fila select {
+            flex: 1 1 180px;
+            min-height: 40px;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--ink);
+            font: inherit;
+            font-size: 13px;
+        }
+        .compartir-turnos-fila .btn-secondary { min-height: 40px; }
+        .compartir-turnos-estado { margin: 0; min-height: 1em; }
         .tema-pagina-card {
             margin-top: 18px;
             padding: 14px;
@@ -5672,10 +5702,14 @@
         <span class="gadu-emblem-plate">
             <img class="gadu-logo gadu-splash-logo" src="/gadu-turnos-emblem.png" alt="" width="96" height="96" decoding="async">
         </span>
-        <div class="carga-spinner" aria-hidden="true"></div>
+        <div class="carga-orb-wrap">
+            <div id="carga-spinner" class="carga-spinner" aria-hidden="true"></div>
+            <canvas id="orb-carga" class="carga-orb oculto" width="64" height="64" role="img" aria-label="Animación de carga de GADU Turnos"></canvas>
+        </div>
         <p class="carga-marca">GADU Turnos</p>
         <p class="carga-sub">Cargando tu agenda…</p>
     </div>
+    <script type="module" src="/vendor/thinking-orbs-splash.js"></script>
     <!-- Causa 3 · watchdog temprano: script inline que corre durante el parseo,
          sin esperar DOMContentLoaded ni los scripts defer de CDN. Si el arranque
          no sale del telón, ofrece recarga o limpieza de caché/SW. -->
@@ -5845,11 +5879,9 @@
 
         <!-- I93 · anuncio del SuperAdmin: banda bajo la barra superior -->
         <div id="anuncio-banner" class="ads-banner hidden" role="status" aria-live="polite">
-            <svg class="ads-icono" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                <path d="M3 11v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6"/>
-                <path d="M7 11V5a4 4 0 0 1 8 0v6"/>
-                <line x1="12" y1="19" x2="12" y2="22"/>
-                <line x1="8" y1="22" x2="16" y2="22"/>
+            <svg class="ads-icono" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11l18-5v12L3 14v-3z"/>
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
             </svg>
             <span class="ads-texto" id="anuncio-texto"></span>
             <button type="button" class="ads-cerrar" id="anuncio-cerrar" aria-label="Ocultar anuncio">×</button>
@@ -6733,6 +6765,14 @@
                             <button type="button" id="link-reserva-copiar" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Copiar</button>
                             <a id="link-reserva-abrir" class="btn-primary px-4 py-2.5 rounded-lg font-medium text-sm inline-flex items-center" href="#" target="_blank" rel="noopener noreferrer">Abrir</a>
                         </div>
+                        <div class="compartir-turnos" id="compartir-turnos">
+                            <label for="compartir-turnos-servicio" class="setting-label" style="margin:0">Compartir turnos disponibles</label>
+                            <div class="compartir-turnos-fila">
+                                <select id="compartir-turnos-servicio" aria-label="Servicio para compartir turnos"></select>
+                                <button type="button" id="compartir-turnos-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
+                            </div>
+                            <p id="compartir-turnos-estado" class="setting-note compartir-turnos-estado" role="status" aria-live="polite"></p>
+                        </div>
                     </div>
 
                     <div class="sena-config-card" id="sena-config-card">
@@ -7225,7 +7265,7 @@
                 <p class="setting-note">Marcá las franjas en que atendés y publicá. Las franjas verdes quedan disponibles en la página de reservas; los días sin marcar quedan cerrados. Si no publicás nada, no se ofrecen horarios.</p>
                 <div class="horario-presets" role="group" aria-label="Horarios rápidos" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="semana">Lun–Vie 9–18 · Sáb 9–13</button>
-                    <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="todo">Todos los días 9–20</button>
+                    <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="todo">Todos los días 9–24</button>
                     <button type="button" class="btn-secondary px-3 py-2 rounded-lg text-sm" data-preset="limpiar">Desactivar todos</button>
                     <button type="button" class="btn-danger px-3 py-2 rounded-lg text-sm" data-preset="cerrar" title="Publicar semana vacia (cerrar agenda)">Cerrar semana</button>
                 </div>
@@ -8531,6 +8571,7 @@
                 renderInicio();
                 renderCaja();
                 poblarSelectsTurno();
+                if (typeof pintarCompartirTurnosServicios === 'function') pintarCompartirTurnosServicios();
             }
 
             // ── I69 · solicitudes de reserva ───────────────────────────────
@@ -16442,6 +16483,127 @@
                 return window.location.origin + '/reservar/' + encodeURIComponent(limpio);
             }
 
+            // T2 · Compartir turnos disponibles: consulta el rango real de
+            // disponibilidad (misma RPC que reservar.html) y arma un resumen.
+            var COMPARTIR_TURNOS_DIAS = 10;
+
+            function pintarCompartirTurnosServicios() {
+                const select = document.getElementById('compartir-turnos-servicio');
+                if (!select) return;
+                const actual = select.value;
+                const servicios = (store.servicios || []).filter(function (s) { return s.activo !== false; });
+                select.textContent = '';
+                servicios.forEach(function (s) {
+                    const opt = document.createElement('option');
+                    opt.value = String(s.id);
+                    opt.textContent = s.nombre || ('Servicio ' + s.id);
+                    select.appendChild(opt);
+                });
+                if (actual && Array.prototype.some.call(select.options, function (o) { return o.value === actual; })) {
+                    select.value = actual;
+                }
+                const boton = document.getElementById('compartir-turnos-btn');
+                if (boton) boton.disabled = !servicios.length;
+            }
+
+            function construirResumenTurnosDisponibles(dias, nombreServicio, url, nombreSalon) {
+                const conCupo = (dias || []).filter(function (d) {
+                    return d && d.ok !== false && Array.isArray(d.slots) && d.slots.length;
+                });
+                const lineas = [];
+                conCupo.slice(0, 4).forEach(function (d) {
+                    const horas = [];
+                    d.slots.forEach(function (slot) {
+                        const hora = String((slot && slot.hora) || '').slice(0, 5);
+                        if (/^\d{2}:\d{2}$/.test(hora) && horas.indexOf(hora) < 0) horas.push(hora);
+                    });
+                    if (!horas.length) return;
+                    const muestra = horas.slice(0, 6);
+                    lineas.push('• ' + shortDate(d.fecha) + ': ' + muestra.join(', ') +
+                        (horas.length > muestra.length ? ' …' : ''));
+                });
+                if (!lineas.length) return '';
+                const extraDias = conCupo.length - lineas.length;
+                return 'Hola! Tengo turnos disponibles en ' + (nombreSalon || 'mi salón') + ':\n' +
+                    lineas.join('\n') +
+                    (extraDias > 0 ? '\n… y ' + extraDias + ' día' + (extraDias === 1 ? '' : 's') + ' más con cupo' : '') +
+                    '\nServicio: ' + (nombreServicio || 'Servicio') +
+                    '\nReservá acá: ' + url;
+            }
+
+            async function pedirDisponibilidadParaCompartir(servicioId) {
+                const { data, error } = await supabase.rpc('gadu_reserva_disponibilidad_rango', {
+                    p_salon_id: contexto.salonId,
+                    p_profesional_id: null,
+                    p_servicio_id: Number(servicioId),
+                    p_desde: todayISO(),
+                    p_dias: COMPARTIR_TURNOS_DIAS
+                });
+                if (error) throw error;
+                return data && Array.isArray(data.dias) ? data.dias : [];
+            }
+
+            async function compartirTurnosDisponibles() {
+                const boton = document.getElementById('compartir-turnos-btn');
+                const select = document.getElementById('compartir-turnos-servicio');
+                const estado = document.getElementById('compartir-turnos-estado');
+                if (!boton || !select) return;
+                const servicioId = Number(select.value);
+                if (!servicioId) {
+                    if (estado) estado.textContent = 'No hay servicios activos para compartir.';
+                    return;
+                }
+                const nombreServicio = select.options[select.selectedIndex]
+                    ? select.options[select.selectedIndex].textContent : '';
+                const textoOriginal = boton.textContent;
+                boton.disabled = true;
+                boton.textContent = 'Buscando turnos…';
+                if (estado) estado.textContent = 'Buscando disponibilidad…';
+                try {
+                    const dias = await pedirDisponibilidadParaCompartir(servicioId);
+                    const url = urlReservaSalon();
+                    const texto = construirResumenTurnosDisponibles(dias, nombreServicio, url, contexto.nombreSalon);
+                    if (!texto) {
+                        if (estado) estado.textContent = 'No hay turnos disponibles en los próximos ' +
+                            COMPARTIR_TURNOS_DIAS + ' días para este servicio.';
+                        return;
+                    }
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({ title: 'Turnos disponibles · ' + (contexto.nombreSalon || 'GADU Turnos'), text: texto });
+                            if (estado) estado.textContent = 'Resumen compartido.';
+                            return;
+                        } catch (errorCompartir) {
+                            if (errorCompartir && errorCompartir.name === 'AbortError') {
+                                if (estado) estado.textContent = '';
+                                return;
+                            }
+                        }
+                    }
+                    const ventana = window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+                    if (ventana) {
+                        if (estado) estado.textContent = 'Abriendo WhatsApp con el resumen…';
+                        return;
+                    }
+                    let copiado = false;
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(texto);
+                            copiado = true;
+                        }
+                    } catch (errorCopiar) { copiado = false; }
+                    if (estado) estado.textContent = copiado
+                        ? 'No se pudo abrir WhatsApp: el resumen se copió al portapapeles.'
+                        : 'No se pudo compartir ni copiar el resumen.';
+                } catch (error) {
+                    console.error('No se pudieron compartir los turnos:', error);
+                    if (estado) estado.textContent = 'No se pudo consultar la disponibilidad. Probá de nuevo en un momento.';
+                } finally {
+                    boton.disabled = false;
+                    boton.textContent = textoOriginal;
+                }
+            }
+
             function pintarLinkReserva() {
                 const input = document.getElementById('link-reserva-url');
                 const abrir = document.getElementById('link-reserva-abrir');
@@ -16449,7 +16611,11 @@
                 const url = urlReservaSalon();
                 input.value = url;
                 abrir.href = url;
+                pintarCompartirTurnosServicios();
             }
+
+            const compartirTurnosBtn = document.getElementById('compartir-turnos-btn');
+            if (compartirTurnosBtn) compartirTurnosBtn.addEventListener('click', compartirTurnosDisponibles);
 
             function pintarGaduControl() {
                 const landing = document.getElementById('gadu-control-landing');
@@ -17857,7 +18023,7 @@
 
             const SEMANA_DIAS = [1, 2, 3, 4, 5, 6, 0];
             const SEMANA_INICIO = 8 * 60;
-            const SEMANA_FIN = 20 * 60;
+            const SEMANA_FIN = 24 * 60;
             const SEMANA_PASO = 15;
             let horariosGrilla = {};
             // T-01: conservar los rangos exactos de los días que no se tocan.
@@ -18129,7 +18295,7 @@
                     [1, 2, 3, 4, 5].forEach(function (dia) { marcarDia(dia, '09:00', '18:00'); });
                     marcarDia(6, '09:00', '13:00');
                 } else if (tipo === 'todo') {
-                    SEMANA_DIAS.forEach(function (dia) { marcarDia(dia, '09:00', '20:00'); });
+                    SEMANA_DIAS.forEach(function (dia) { marcarDia(dia, '09:00', '24:00'); });
                 } else if (tipo === 'cerrar') {
                     // semana vacia = cerrar agenda
                     SEMANA_DIAS.forEach(function (dia) { nuevo[dia] = new Set(); });
@@ -18387,8 +18553,19 @@
                             p_servicios: serviciosElegidos
                         });
                         if (res.error) throw res.error;
-                        if (estado) estado.textContent = 'Guardado ✓';
-                        mostrarBanner('Profesional actualizado.', 'ok');
+                        // T4: guardar perfil/servicios con p_horarios null NO publica la
+                        // agenda. Si el profesional sigue sin horario publicado, avisarlo
+                        // explícitamente para que no quede solo un "Guardado ✓" engañoso.
+                        const quedaSinPublicar = !publicarHorario &&
+                            !(profesionalEditando && profesionalEditando.horario_publicado_en);
+                        if (estado) estado.textContent = quedaSinPublicar
+                            ? 'Guardado ✓ · horario sin publicar'
+                            : 'Guardado ✓';
+                        if (quedaSinPublicar) {
+                            mostrarBanner('Perfil guardado, pero el horario todavía no está publicado: en la grilla marcá tus horarios y tocá "Guardar y publicar" para que aparezcan en el turnero público.', 'error', { duracion: 12000 });
+                        } else {
+                            mostrarBanner('Profesional actualizado.', 'ok');
+                        }
                         await renderMiembros();
                     } catch (error) {
                         console.error('No se pudo guardar el profesional:', error);
