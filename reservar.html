@@ -1411,6 +1411,9 @@
               texto += instruccionesSena
                 ? ' Las instrucciones para pagarla están en el resumen.'
                 : ' El salón coordinará el pago con vos.';
+              texto += tieneWhatsApp
+                ? ' Enviá la captura del comprobante de la seña por WhatsApp. El botón de abajo abre el chat; la captura se adjunta manualmente.'
+                : ' Cuando el salón te confirme cómo pagar, enviale la captura del comprobante de la seña por WhatsApp.';
             }
             texto += tieneWhatsApp
               ? ' El salón o el profesional te va a confirmar por WhatsApp.'
@@ -1437,8 +1440,10 @@
                 ' (' + (servicioNombre || 'servicio') + ', ' + etiquetaFinal + ').';
               if (requiereSena) {
                 mensaje += ' Quiero coordinar la seña de $' + montoSena.toLocaleString('es-AR') + '.';
+                mensaje += ' Te envío la captura del comprobante de la seña por WhatsApp.';
               }
               enlaceWa.href = 'https://wa.me/' + digitos + '?text=' + encodeURIComponent(mensaje);
+              enlaceWa.textContent = requiereSena ? 'Enviar la captura del comprobante por WhatsApp' : 'Abrir WhatsApp';
               enlaceWa.classList.remove('oculto');
             } else {
               enlaceWa.classList.add('oculto');

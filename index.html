@@ -2894,6 +2894,8 @@
         .badge.completed .badge-dot { background: var(--done); }
         .badge.cancelled { background: var(--cancelled-tint); color: var(--cancelled-tint-ink); }
         .badge.cancelled .badge-dot { background: var(--cancelled); }
+        .badge.liberado-pago { background: var(--cancelled-tint); color: var(--cancelled-tint-ink); }
+        .badge.liberado-pago .badge-dot { background: var(--gold-ink); }
 
         /* ── calendario ── */
         .fc { font-family: 'Inter', sans-serif; }
@@ -5973,6 +5975,7 @@
                         <option value="confirmed">Confirmado</option>
                         <option value="completed">Realizado</option>
                         <option value="cancelled">Cancelado</option>
+                        <option value="liberado_falta_pago">Liberado por falta de pago</option>
                     </select>
                     <select id="price-filter" class="flex-1 md:flex-none min-w-0 px-4 py-2 rounded-lg border border-line focus:outline-none focus:ring-2 focus:ring-eli-lilac focus:border-transparent">
                         <option value="all">Todos los precios</option>
@@ -7022,6 +7025,9 @@
                     </button>
                     <button type="button" id="modal-no-disponible-btn" class="btn-danger text-sm hidden">
                         <i class="fas fa-lock mr-2" aria-hidden="true"></i> No disponible
+                    </button>
+                    <button type="button" id="modal-liberar-impago-btn" class="btn-danger text-sm hidden">
+                        <i class="fas fa-unlock mr-2" aria-hidden="true"></i> Liberar por falta de pago
                     </button>
                     <button type="button" id="modal-edit-btn" class="btn-primary px-4 py-2 rounded-lg font-medium text-sm">
                         <i class="fas fa-edit mr-2"></i> Editar
@@ -8712,6 +8718,10 @@
                 });
             }
 
+            function textoAliasSenaSolicitud() {
+                return String(contexto.senaInstrucciones || '').trim();
+            }
+
             function renderSolicitudesModal() {
                 const lista = document.getElementById('solicitudes-lista');
                 if (!lista) return;
@@ -8780,6 +8790,15 @@
                         superior.appendChild(crearNodoSolicitud('div', 'setting-note',
                             etiquetaSena + ' · $' + (Number(sol.sena_monto) || 0).toLocaleString('es-AR')));
                     }
+                    if (sol.requiere_sena) {
+                        const instruccionesSena = textoAliasSenaSolicitud();
+                        const bloqueInstrucciones = crearNodoSolicitud('div', 'setting-note solicitud-sena-instrucciones',
+                            instruccionesSena
+                                ? 'Alias/instrucciones de la seña: ' + instruccionesSena
+                                : 'El salón no cargó alias ni instrucciones para la seña.');
+                        if (instruccionesSena) bloqueInstrucciones.style.whiteSpace = 'pre-line';
+                        superior.appendChild(bloqueInstrucciones);
+                    }
                     tarjeta.appendChild(superior);
 
                     if (sol.requiere_sena && sol.sena_estado === 'pendiente') {
@@ -8794,6 +8813,10 @@
                             exenta.addEventListener('click', function () { marcarSenaSolicitud(sol, 'exenta'); });
                             senaAcciones.appendChild(exenta);
                         }
+                        const liberarImpago = crearNodoSolicitud('button', 'btn-secondary px-4 py-2 rounded-lg font-medium text-sm', 'Liberar por falta de pago');
+                        liberarImpago.type = 'button';
+                        liberarImpago.addEventListener('click', function () { liberarSolicitudPorFaltaDePago(sol); });
+                        senaAcciones.appendChild(liberarImpago);
                         tarjeta.appendChild(senaAcciones);
                     }
 
@@ -10432,7 +10455,8 @@
                                     servicioId: appointment.servicioId,
                                     price: appointment.price,
                                     notes: appointment.notes,
-                                    status: appointment.status
+                                    status: appointment.status,
+                                    motivoLiberacion: appointment.motivoLiberacion || ''
                                 },
                                 className: 'fc-event-' + appointment.status + claseEstado
                             });
@@ -10472,7 +10496,11 @@
                 }
                 
                 if (filter.status && filter.status !== 'all') {
-                    appointments = appointments.filter(app => app.status === filter.status);
+                    if (filter.status === 'liberado_falta_pago') {
+                        appointments = appointments.filter(app => esLiberadoPorFaltaDePago(app));
+                    } else {
+                        appointments = appointments.filter(app => app.status === filter.status);
+                    }
                 }
 
                 // I101 · filtro por clasificación de precio
@@ -10597,11 +10625,12 @@
                     }
                     
                     const badge = document.createElement('span');
-                    badge.className = 'badge ' + appointment.status;
+                    const liberadoPago = esLiberadoPorFaltaDePago(appointment);
+                    badge.className = 'badge ' + (liberadoPago ? 'liberado-pago' : appointment.status);
                     const dot = document.createElement('i');
                     dot.className = 'badge-dot';
                     const badgeText = document.createElement('span');
-                    badgeText.textContent = getStatusText(appointment.status);
+                    badgeText.textContent = etiquetaEstadoTurno(appointment);
                     badge.appendChild(dot);
                     badge.appendChild(badgeText);
                     
@@ -10700,7 +10729,7 @@
                             'Precio': Number(t.price) || 0,
                             'Seña': Number(t.sena) || 0,
                             'Saldo': Math.max(0, (Number(t.price) || 0) - (Number(t.sena) || 0)),
-                            'Estado': getStatusText(t.status),
+                            'Estado': etiquetaEstadoTurno(t),
                             'Atiende': nombreStaff(t.staff_user_id) || 'Dueña',
                             'Método de pago': etiquetaMetodo(t.metodo_pago != null ? t.metodo_pago : t.metodoPago),
                             'Notas': t.notes || ''
@@ -11819,6 +11848,8 @@
                     staffUserId: r.staff_user_id || null,
                     notes: r.notes || '',
                     status: normalizarEstado(r.status),
+                    liberadoEn: r.liberado_en || null,
+                    motivoLiberacion: r.motivo_liberacion || '',
                     timestamp: new Date(fecha + 'T' + hora + ':00').getTime()
                 };
             }
@@ -15654,7 +15685,8 @@
                             time: info.event.startStr.split('T')[1].substring(0, 5),
                             price: info.event.extendedProps.price,
                             notes: info.event.extendedProps.notes,
-                            status: info.event.extendedProps.status
+                            status: info.event.extendedProps.status,
+                            motivoLiberacion: info.event.extendedProps.motivoLiberacion || ''
                         };
                         
                         showAppointmentDetails(appointment);
@@ -19206,6 +19238,75 @@
                 );
             }
 
+            // E3 · Liberar por falta de pago: mantiene status='cancelled' (y el
+            // motivo en motivo_liberacion). La RPC no crea bloqueos, así i149
+            // vuelve a ofrecer el horario en la reserva pública.
+            function mensajeErrorLiberarImpago(error) {
+                const texto = String((error && (error.message || error.details)) || '');
+                if (/sin_permisos/.test(texto)) return 'No tenés permisos para liberar este turno.';
+                if (/turno_cerrado/.test(texto)) return 'El turno ya está cerrado.';
+                if (/solicitud_no_pendiente/.test(texto)) return 'La solicitud ya no está pendiente.';
+                if (/sena_no_pendiente/.test(texto)) return 'La solicitud no tiene una seña pendiente.';
+                return 'No se pudo liberar por falta de pago. Probá de nuevo.';
+            }
+
+            function liberarTurnoPorFaltaDePago(turno) {
+                if (!turno) return;
+                pedirConfirmacion(
+                    'Liberar por falta de pago',
+                    'El turno de ' + (turno.clientName || 'la clienta') + ' se marcará como cancelado por falta de pago. El horario volverá a quedar disponible en la reserva pública. ¿Continuar?',
+                    'Liberar turno',
+                    async function () {
+                        try {
+                            const res = await supabase.rpc('gadu_liberar_por_falta_pago', {
+                                p_turno_id: turno.id,
+                                p_solicitud_id: null
+                            });
+                            if (res.error) throw res.error;
+                            cerrarModal(appointmentModal);
+                            mostrarBanner('Turno liberado por falta de pago. El horario vuelve a estar disponible.', 'ok');
+                            await loadAppointments();
+                            await recargar('turnos');
+                        } catch (error) {
+                            console.error('No se pudo liberar el turno por falta de pago:', error);
+                            mostrarBanner(mensajeErrorLiberarImpago(error), 'error');
+                        }
+                    }
+                );
+            }
+
+            function liberarSolicitudPorFaltaDePago(sol) {
+                if (!sol) return;
+                const instruccionesSena = textoAliasSenaSolicitud();
+                pedirConfirmacion(
+                    'Liberar por falta de pago',
+                    'La solicitud de ' + (sol.cliente_nombre || 'la clienta') +
+                        ' se marcará como liberada por falta de pago.' +
+                        (instruccionesSena
+                            ? ' Alias/instrucciones de la seña: ' + instruccionesSena + '.'
+                            : ' El salón no cargó alias ni instrucciones para la seña.') +
+                        ' El horario volverá a quedar disponible en la reserva pública. ¿Continuar?',
+                    'Liberar solicitud',
+                    async function () {
+                        try {
+                            const res = await supabase.rpc('gadu_liberar_por_falta_pago', {
+                                p_turno_id: null,
+                                p_solicitud_id: sol.id
+                            });
+                            if (res.error) throw res.error;
+                            mostrarBanner('Solicitud liberada por falta de pago. El horario vuelve a estar disponible.', 'ok');
+                            await cargarSolicitudes();
+                            renderSolicitudesModal();
+                            await loadAppointments();
+                            await recargar('turnos');
+                        } catch (error) {
+                            console.error('No se pudo liberar la solicitud por falta de pago:', error);
+                            mostrarBanner(mensajeErrorLiberarImpago(error), 'error');
+                        }
+                    }
+                );
+            }
+
             // ─────────────────────────────────────────────────────────────
             // I100 · Liberar un turno como oferta de último minuto
             // ─────────────────────────────────────────────────────────────
@@ -19533,7 +19634,7 @@
                         bloqueSaldo.classList.add('hidden');
                     }
                 }
-                document.getElementById('modal-status').textContent = getStatusText(appointment.status);
+                document.getElementById('modal-status').textContent = etiquetaEstadoTurno(appointment);
                 document.getElementById('modal-notes').textContent = appointment.notes || '--';
                 const metodoEl = document.getElementById('modal-metodo');
                 if (metodoEl) metodoEl.textContent = etiquetaMetodo(appointment.metodoPago || appointment.metodo_pago);
@@ -19575,6 +19676,15 @@
                     const puedeNoDisponible = appointment.status === 'pending' || appointment.status === 'confirmed';
                     noDisponibleBtn.classList.toggle('hidden', !puedeNoDisponible);
                     noDisponibleBtn.onclick = function() { marcarNoDisponibleTurno(appointment); };
+                }
+
+                const liberarImpagoBtn = document.getElementById('modal-liberar-impago-btn');
+                if (liberarImpagoBtn) {
+                    const puedeLiberarImpago = appointment.status === 'pending' || appointment.status === 'confirmed';
+                    liberarImpagoBtn.classList.toggle('hidden', !puedeLiberarImpago);
+                    liberarImpagoBtn.onclick = puedeLiberarImpago
+                        ? function() { liberarTurnoPorFaltaDePago(appointment); }
+                        : null;
                 }
 
                 const liberarBtn = document.getElementById('modal-liberar-btn');
@@ -20211,6 +20321,19 @@
                     case 'cancelled': return 'Cancelado';
                     default: return '';
                 }
+            }
+
+            // E3 · "Liberado por falta de pago" es un estado DERIVADO: el status
+            // subyacente sigue siendo cancelled (así i149 libera el slot y las
+            // finanzas siguen contando cancelados). Se distingue por el motivo.
+            function esLiberadoPorFaltaDePago(turno) {
+                if (!turno) return false;
+                const motivo = String(turno.motivoLiberacion || turno.motivo_liberacion || '').trim().toLowerCase();
+                return normalizarEstado(turno.status) === 'cancelled' && motivo === 'falta_pago';
+            }
+
+            function etiquetaEstadoTurno(turno) {
+                return esLiberadoPorFaltaDePago(turno) ? 'Liberado por falta de pago' : getStatusText(turno && turno.status);
             }
             
             // P2: el arranque depende de la sesión de Supabase.
