@@ -1274,8 +1274,9 @@
         pintarSalon(datos);
       }
 
-      function mensajeError(texto) {
+      function mensajeError(texto, codigo) {
         var t = String(texto || '');
+        var c = String(codigo || '').trim();
         if (/abort|timeout|timed out/i.test(t)) return 'La conexión tardó demasiado. Probá de nuevo.';
         if (/solicitud_duplicada/.test(t)) return 'Ya hay una solicitud pendiente para ese día y hora.';
         if (/demasiadas_solicitudes/.test(t)) return 'Hiciste varias solicitudes seguidas. Esperá un rato o escribile al salón.';
@@ -1288,7 +1289,22 @@
         if (/hora_invalida/.test(t)) return 'Elegí una hora válida.';
         if (/nombre_invalido/.test(t)) return 'Escribí tu nombre.';
         if (/telefono_invalido/.test(t)) return 'Escribí un WhatsApp válido.';
-        return 'No pudimos enviar la solicitud. Probá de nuevo.';
+        if (/sena_vencida/.test(t)) return 'La seña de esa solicitud ya venció. Elegí otro horario o escribile al salón.';
+        if (/sena_pendiente/.test(t)) return 'La seña de esa solicitud todavía está pendiente.';
+        if (/sena_no_pendiente/.test(t)) return 'Esa solicitud ya no tiene una seña pendiente.';
+        if (/turno_cerrado/.test(t)) return 'Ese turno ya está cerrado.';
+        if (/turno_no_existe/.test(t)) return 'Ese turno ya no existe.';
+        if (/Failed to fetch|NetworkError|Load failed|Network request failed/i.test(t)) {
+          return 'No pudimos conectar con el salón. Revisá tu conexión e intentá de nuevo.';
+        }
+        if (/PGRST20[234]|42P01|42883|42703/i.test(c + ' ' + t) || /could not find the function|schema cache|does not exist/i.test(t)) {
+          return 'El servicio de reservas no está disponible en este momento. Avisale al salón (código ' + (c || 'técnico') + ').';
+        }
+        if (/42501/i.test(c) || /permission denied/i.test(t)) {
+          return 'No pudimos enviar la solicitud por un problema de permisos del salón. Avisale al salón (código ' + (c || '42501') + ').';
+        }
+        var extra = c || t.replace(/\s+/g, ' ').trim().slice(0, 140);
+        return 'No pudimos enviar la solicitud. Probá de nuevo.' + (extra ? ' (código: ' + extra + ')' : '') + ' Si sigue, escribile al salón.';
       }
 
       function pintarResumenSolicitud(resumen) {
@@ -1414,7 +1430,12 @@
           var datos = await respuesta.json().catch(function () { return null; });
           if (!respuesta.ok || !datos) {
             var detalle = datos && (datos.message || datos.details || datos.hint);
-            throw new Error(detalle || 'solicitud_fallida');
+            var errorEnvio = new Error(detalle || 'solicitud_fallida');
+            errorEnvio.code = (datos && datos.code) || ('HTTP_' + respuesta.status);
+            errorEnvio.details = datos && datos.details;
+            errorEnvio.hint = datos && datos.hint;
+            errorEnvio.status = respuesta.status;
+            throw errorEnvio;
           }
 
           // I121 · después de reservar, la próxima selección vuelve a pedir al servidor.
@@ -1483,7 +1504,8 @@
           $('exito').classList.remove('oculto');
           $('exito').scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (error) {
-          mostrarError(mensajeError(error && error.message));
+          console.error('No se pudo enviar la solicitud:', error);
+          mostrarError(mensajeError(error && error.message, error && error.code));
         } finally {
           ENVIANDO = false;
           boton.disabled = false;
