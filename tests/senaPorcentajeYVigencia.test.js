@@ -152,7 +152,8 @@ test('I152 · index.html: fallback de select, contexto y guardado v3', () => {
   assert.match(guardar, /supabase\.rpc\('gadu_guardar_sena_config_v3', \{/);
   assert.match(guardar, /p_tipo: tipo/);
   assert.match(guardar, /p_porcentaje: porcentaje/);
-  assert.match(guardar, /p_horas: Number\(contexto\.senaHoras\) \|\| 0/);
+  assert.match(guardar, /p_horas: horas/);
+  assert.match(guardar, /contexto\.senaHoras = horas;/);
   assert.match(guardar, /contexto\.senaTipo = tipo;/);
   assert.match(guardar, /contexto\.senaPorcentaje = porcentaje;/);
 
