@@ -87,50 +87,102 @@ test('T2 · cada casilla marcada genera un inicio; las contiguas no se pierden',
   assert.deepEqual(desalineada, [555, 570]);
 });
 
-test('T2 · usa la duración máxima activa y avisa si los inicios se superponen', () => {
+test('T2 · usa la duración máxima activa y evalúa inicios puros (paridad)', () => {
   const ctx = contexto();
   const max = correr(ctx, 'duracionMaximaActiva()');
   assert.equal(max.minutos, 120);
   assert.deepEqual(max.nombres, ['Kapping', 'Sotf gel']);
   assert.ok(!max.nombres.includes('Apagado'), 'un servicio inactivo no debe fijar la duración máxima');
 
-  // 09:00, 11:00, 13:00 y 15:00 con 120 min: no se solapan.
+  const DUR120 = "{minutos:120,nombres:['Kapping','Sotf gel']}";
+  // Lejos: 09:00, 11:00, 13:00 y 15:00 con 120 min no se solapan.
   const lejos = correr(ctx, 'evaluarIniciosHorario([' +
     "{dia_semana:1,hora_inicio:'09:00',hora_fin:'09:15'}," +
     "{dia_semana:1,hora_inicio:'11:00',hora_fin:'11:15'}," +
     "{dia_semana:1,hora_inicio:'13:00',hora_fin:'13:15'}," +
-    "{dia_semana:1,hora_inicio:'15:00',hora_fin:'15:15'}])");
+    "{dia_semana:1,hora_inicio:'15:00',hora_fin:'15:15'}], " + DUR120 + ', 15)');
   assert.equal(lejos.duracion.minutos, 120);
   assert.equal(lejos.dias.length, 1);
   assert.equal(lejos.dias[0].inicios.length, 4);
   assert.equal(lejos.haySolapes, false);
 
-  // Cuatro casillas contiguas: los inicios existen pero se superponen.
+  // Cuatro casillas contiguas (fila de 60 min): 4 inicios alternativos que se superponen con 120 min.
   const cerca = correr(ctx, 'evaluarIniciosHorario([' +
-    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'10:00'}])");
+    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'10:00'}], " + DUR120 + ', 15)');
   assert.equal(cerca.dias[0].inicios.length, 4);
   assert.equal(cerca.dias[0].solapa, true);
   assert.equal(cerca.haySolapes, true);
 
-  const vacia = correr(ctx, 'evaluarIniciosHorario([])');
+  // Ocho casillas contiguas (120 min) con duración 120: también se superponen.
+  const ocho = correr(ctx, 'evaluarIniciosHorario([' +
+    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'11:00'}], " + DUR120 + ', 15)');
+  assert.equal(ocho.dias[0].inicios.length, 8);
+  assert.equal(ocho.dias[0].solapa, true);
+
+  const vacia = correr(ctx, 'evaluarIniciosHorario([], ' + DUR120 + ', 15)');
   assert.equal(vacia.dias.length, 0);
   assert.equal(vacia.haySolapes, false);
 
   // Tope medianoche: de 21:30 a 24:00 con 120 min quedan 21:30 y 21:45;
   // 22:00 terminaría justo a medianoche y tampoco se ofrece.
   const medianoche = correr(ctx, 'evaluarIniciosHorario([' +
-    "{dia_semana:1,hora_inicio:'21:30',hora_fin:'24:00'}])");
+    "{dia_semana:1,hora_inicio:'21:30',hora_fin:'24:00'}], " + DUR120 + ', 15)');
   assert.deepEqual(medianoche.dias[0].inicios, [1290, 1305]);
+
+  // Inactivos: la fila inactiva no aporta inicios.
+  const inactivos = correr(ctx, 'evaluarIniciosHorario([' +
+    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'10:00',activo:false}," +
+    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'10:00',activo:true}], " + DUR120 + ', 15)');
+  assert.deepEqual(inactivos.dias[0].inicios, [540, 555, 570, 585]);
+
+  // Puro: con store vacío da el mismo resultado que con servicios cargados.
+  const ctxVacio = contexto([]);
+  const sinStore = correr(ctxVacio, 'evaluarIniciosHorario([' +
+    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'10:00'}], " + DUR120 + ', 15)');
+  assert.deepEqual(sinStore.dias[0].inicios, cerca.dias[0].inicios);
+  assert.equal(sinStore.duracion.minutos, 120);
+});
+
+test('T2 · textoAvisoInicios es puro: clase aviso/ok y null sin días', () => {
+  const ctx = contexto();
+  const aviso = correr(ctx, 'textoAvisoInicios(evaluarIniciosHorario([' +
+    "{dia_semana:1,hora_inicio:'09:00',hora_fin:'10:00'}], {minutos:120,nombres:['Kapping']}, 15))");
+  assert.equal(aviso.clase, 'aviso');
+  assert.match(aviso.texto, /Inicios marcados: /);
+  assert.match(aviso.texto, /Cada casilla es un posible inicio de turno\./);
+  assert.match(aviso.texto, /Hay inicios a menos de 120 min entre sí: se superponen y solo se podrá reservar uno por vez\./);
+
+  const ok = correr(ctx, "textoAvisoInicios({duracion:{minutos:60,nombres:['Corte']},dias:[{dia:1,inicios:[540,600],solapa:false}],haySolapes:false})");
+  assert.equal(ok.clase, 'ok');
+  assert.match(ok.texto, /El servicio más largo dura 60 min \(Corte\)\./);
+
+  const vacio = correr(ctx, "textoAvisoInicios({duracion:{minutos:0,nombres:[]},dias:[],haySolapes:false})");
+  assert.equal(vacio, null);
 });
 
 test('T2 · el aviso suave muestra inicios y solapes, sin bloquear la publicación', () => {
-  const aviso = entre(index, 'function actualizarAvisoCobertura() {', 'function actualizarNotaGrilla() {');
+  const aviso = entre(index, 'function textoAvisoInicios(evaluacion) {', 'function resumenDuracionMaxima(cob) {');
   assert.match(aviso, /Inicios marcados: /);
   assert.match(aviso, /Cada casilla es un posible inicio de turno\./);
   assert.match(aviso, /Hay inicios a menos de /);
   assert.match(aviso, /se superponen y solo se podrá reservar uno por vez\./);
-  assert.match(aviso, /classList\.add\('aviso'\)/);
+  assert.match(aviso, /clase: 'aviso'/);
   assert.match(index, /\.cobertura-aviso\.aviso \{/);
+
+  // Las funciones puras quedan documentadas con JSDoc.
+  assert.match(index, /@typedef \{Object\} EvaluacionInicios/);
+  assert.match(index, /@param \{DuracionMaximaServicio\} duracion/);
+  assert.match(index, /@returns \{EvaluacionInicios\}/);
+  assert.match(index, /@returns \{\{texto: string, clase: 'ok'\|'aviso'\}\|null\}/);
+
+  // actualizarAvisoCobertura solo orquesta datos puros y pinta el resultado.
+  const render = entre(index, 'function actualizarAvisoCobertura() {', 'function actualizarNotaGrilla() {');
+  assert.match(render, /evaluarIniciosHorario\(leerHorariosGrilla\(\), duracionMaximaActiva\(\), SEMANA_PASO\)/);
+  assert.match(render, /textoAvisoInicios\(evaluacion\)/);
+  assert.match(render, /pintura\.texto/);
+  assert.match(render, /pintura\.clase/);
+  assert.doesNotMatch(render, /Inicios marcados:/);
+  assert.doesNotMatch(render, /se superponen/);
 
   const guardar = entre(index, 'async function guardarProfesionalConfig() {', 'async function pintarBloqueosProfesional(');
   assert.doesNotMatch(guardar, /evaluarCoberturaHorario/);
@@ -172,24 +224,28 @@ test('T4 · Compartir turnos disponibles vive en el modal y usa el flujo publica
   assert.match(index, /Se comparte la disponibilidad ya publicada en la base, no los cambios sin guardar\./);
 
   const abrir = entre(index, 'async function abrirProfesionalModal(miembro) {', 'async function guardarProfesionalConfig() {');
-  assert.match(abrir, /pintarCompartirTurnosServiciosModal\(\);\s*\n\s*abrirModal\(document\.getElementById\('profesional-modal'\)\);/);
+  assert.match(abrir, /pintarListaServiciosCompartir\(COMPARTIR_TURNOS_UI\.modal\);\s*\n\s*abrirModal\(document\.getElementById\('profesional-modal'\)\);/);
 
-  assert.match(index, /function pintarCompartirTurnosServiciosModal\(\)/);
-  assert.match(index, /const compartirProfesionalBtn = document\.getElementById\('profesional-compartir-btn'\);\s*\n\s*if \(compartirProfesionalBtn\) compartirProfesionalBtn\.addEventListener\('click', compartirTurnosDesdeModal\);/);
+  assert.match(index, /function pintarListaServiciosCompartir\(config\)/);
+  assert.match(index, /if \(compartirProfesionalBtn\) compartirProfesionalBtn\.addEventListener\('click', function \(\) \{\s*compartirTurnos\(COMPARTIR_TURNOS_UI\.modal\);\s*\}\);/);
 
-  const fn = entre(index, 'async function compartirTurnosDesdeModal() {', "const compartirProfesionalBtn = document.getElementById('profesional-compartir-btn');");
+  const fn = entre(index, 'async function compartirTurnos(config) {', 'function pintarLinkReserva() {');
   assert.match(fn, /hayCambiosHorarioSinPublicar\(\)/);
   assert.match(fn, /Promise\.all\(servicios/);
   assert.match(fn, /pedirDisponibilidadParaCompartir\(s\.id\)/);
   assert.match(fn, /construirResumenTurnosDisponiblesMulti\(resultados, contexto\.nombreSalon, url\)/);
-  assert.match(fn, /No hay turnos publicados disponibles en los próximos/);
-  assert.match(fn, /casillas marcadas como inicios/);
-  assert.match(fn, /se superponen/);
+  assert.match(fn, /config\.textoNoCupo\(\)/);
   assert.doesNotMatch(fn, /bloque continuo suficiente/);
   assert.match(fn, /if \(navigator\.share\)/);
   assert.match(fn, /https:\/\/wa\.me\/\?text=' \+ encodeURIComponent\(texto\)/);
   assert.match(fn, /navigator\.clipboard\.writeText\(texto\)/);
   assert.match(fn, /AbortError/);
+
+  // Los textos del modal viven en su configuracion, no duplicados en el flujo.
+  const cfg = entre(index, 'const COMPARTIR_TURNOS_UI = {', 'function serviciosCompartibles() {');
+  assert.match(cfg, /No hay turnos publicados disponibles en los próximos/);
+  assert.match(cfg, /casillas marcadas como inicios/);
+  assert.match(cfg, /se superponen/);
 });
 
 test('T4 · hay snapshot publicado y no se comparte una grilla editada sin publicar', () => {

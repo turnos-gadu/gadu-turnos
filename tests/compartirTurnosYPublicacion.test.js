@@ -96,79 +96,86 @@ test('T2 · construirResumenTurnosDisponiblesMulti arma resumen por servicio', (
   assert.match(fn, /Sin cupo: /);
 });
 
-test('T2 · compartir usa navigator.share, wa.me y portapapeles, y avisa si no hay cupo (multi-servicio)', () => {
-  const fn = entre(index, 'async function compartirTurnosDisponibles() {', 'function pintarLinkReserva() {');
-  // Ahora consulta disponibilidad para múltiples servicios
+test('T2 - compartir usa navigator.share, wa.me y portapapeles, y avisa si no hay cupo (multi-servicio)', () => {
+  const fn = entre(index, 'async function compartirTurnos(config) {', 'function pintarLinkReserva() {');
+  // Un solo flujo configurable: consulta los servicios activos elegidos.
+  assert.match(fn, /serviciosCompartibles\(\)/);
+  assert.match(fn, /config\.requierePublicado/);
   assert.match(fn, /Promise\.all\(servicios/);
-  assert.match(fn, /pedirDisponibilidadParaCompartir\(/);
+  assert.match(fn, /pedirDisponibilidadParaCompartir\(s\.id\)/);
   assert.match(fn, /construirResumenTurnosDisponiblesMulti\(/);
   assert.match(fn, /servicio: s, dias: dias/);
-  assert.match(fn, /s\.id/);  // Obtiene id y nombre del checkbox
-  assert.match(fn, /No hay turnos disponibles en los próximos/);
+  // Los nombres salen de store.servicios por id, no de un <span> del DOM.
+  assert.match(fn, /s\.nombre \|\| \('Servicio ' \+ s\.id\)/);
+  assert.doesNotMatch(fn, /querySelector\('span'\)/);
+  assert.match(fn, /config\.textoNoCupo\(\)/);
   assert.match(fn, /if \(navigator\.share\)/);
   assert.match(fn, /await navigator\.share\(/);
   assert.match(fn, /https:\/\/wa\.me\/\?text=' \+ encodeURIComponent\(texto\)/);
   assert.match(fn, /navigator\.clipboard\.writeText\(texto\)/);
   assert.match(fn, /Resumen compartido\./);
-  assert.match(fn, /No se pudo consultar la disponibilidad/);
+  assert.match(fn, /config\.textoError/);
   // Si el usuario cancela el share no debe seguir al fallback.
   assert.match(fn, /AbortError/);
 });
 
-test('T2 · el boton queda enganchado y los checkboxes se repueben con servicios activos', () => {
-  assert.match(index, /if \(compartirTurnosBtn\) compartirTurnosBtn\.addEventListener\('click', compartirTurnosDisponibles\);/);
+test('T2 - el boton y el pintor usan la configuracion compartida; checkboxes de servicios activos', () => {
+  assert.match(index, /if \(compartirTurnosBtn\) compartirTurnosBtn\.addEventListener\('click', function \(\) \{\s*compartirTurnos\(COMPARTIR_TURNOS_UI\.ajustes\);\s*\}\);/);
 
-  const i = index.indexOf('function pintarCompartirTurnosServicios() {');
+  const i = index.indexOf('function pintarListaServiciosCompartir(config) {');
   const j = index.indexOf('function construirResumenTurnosDisponiblesMulti(', i);
-  assert.ok(i > 0 && j > i, 'no se encontro pintarCompartirTurnosServicios');
+  assert.ok(i > 0 && j > i, 'no se encontro pintarListaServiciosCompartir');
   const pintar = index.slice(i, j);
-  assert.match(pintar, /store\.servicios/);
-  assert.match(pintar, /s\.activo !== false/);
-  // Ahora crea checkboxes en lugar de options
+  assert.match(pintar, /serviciosCompartibles\(\)/);
+  const helper = entre(index, 'function serviciosCompartibles() {', 'function pintarListaServiciosCompartir(config) {');
+  assert.match(helper, /store\.servicios/);
+  assert.match(helper, /s\.activo !== false/);
   assert.match(pintar, /input\[type="checkbox"\]/);
   assert.match(pintar, /cb\.checked = habia \? previos\.indexOf\(id\) >= 0 : true;/);
   assert.match(pintar, /servicio-item/);
-  assert.match(pintar, /compartir-turnos-btn/);
+  assert.match(pintar, /config\.listaId/);
+  assert.match(pintar, /config\.todosId/);
+  assert.match(pintar, /config\.botonId/);
+  assert.match(pintar, /config\.estadoId/);
+  assert.match(pintar, /config\.idPrefijo \+ id/);
   assert.match(pintar, /boton\.disabled = !servicios\.length/);
   // "Todos los servicios" sincroniza con los checkboxes individuales.
   assert.match(pintar, /todos\.onchange = function \(\)/);
   assert.match(pintar, /cbs\.forEach\(function \(c\) \{ c\.checked = todos\.checked; \}\);/);
   assert.match(pintar, /Array\.prototype\.every\.call\(cbs/);
 
+  // Ambas configuraciones conservan los IDs y los atributos del markup.
+  const cfg = entre(index, 'const COMPARTIR_TURNOS_UI = {', 'function serviciosCompartibles() {');
+  assert.match(cfg, /ajustes: \{[\s\S]*listaId: 'compartir-turnos-servicios-lista'[\s\S]*todosId: 'compartir-turnos-servicio-todos'[\s\S]*botonId: 'compartir-turnos-btn'[\s\S]*estadoId: 'compartir-turnos-estado'[\s\S]*requierePublicado: false/);
+  assert.match(cfg, /modal: \{[\s\S]*listaId: 'profesional-compartir-servicios-lista'[\s\S]*todosId: 'profesional-compartir-servicio-todos'[\s\S]*botonId: 'profesional-compartir-btn'[\s\S]*estadoId: 'profesional-compartir-estado'[\s\S]*requierePublicado: true/);
+
   const link = entre(index, 'function pintarLinkReserva() {', '\n            }\n');
-  assert.match(link, /pintarCompartirTurnosServicios\(\);/);
+  assert.match(link, /pintarListaServiciosCompartir\(COMPARTIR_TURNOS_UI\.ajustes\);/);
 });
 
-test('T4 · Compartir turnos disponible vive en el modal con checkboxes (multi-servicio)', () => {
-  // Verifica que el modal tiene checkboxes
-  const modal = entre(index, '<div id="profesional-compartir" style="margin-top:14px">', '<!-- I38 · Método de pago -->');
+test('T4 - Compartir turnos disponible vive en el modal con checkboxes (multi-servicio)', () => {
+  // Verifica que el modal tiene los mismos IDs/atributos que espera la config.
+  const modal = entre(index, '<div id="profesional-compartir" style="margin-top:14px">', '<!-- I38');
   assert.match(modal, /id="profesional-compartir-servicio-todos"/);
   assert.match(modal, /id="profesional-compartir-servicios-lista"/);
   assert.match(modal, /id="profesional-compartir-btn"/);
   assert.match(modal, /id="profesional-compartir-estado"/);
   assert.match(modal, /Todos los servicios/);
 
-  // Verifica que pintarCompartirTurnosServiciosModal usa checkboxes
-  const i = index.indexOf('function pintarCompartirTurnosServiciosModal() {');
-  const j = index.indexOf('async function compartirTurnosDesdeModal()', i);
-  assert.ok(i > 0 && j > i, 'no se encontro pintarCompartirTurnosServiciosModal');
-  const pintarModal = index.slice(i, j);
-  assert.match(pintarModal, /servicios-lista/);
-  assert.match(pintarModal, /input\[type="checkbox"\]/);
-  assert.match(pintarModal, /todos\.onchange = function \(\)/);
-  assert.match(pintarModal, /cbs\.forEach\(function \(c\) \{ c\.checked = todos\.checked; \}\);/);
+  // El modal reusa el mismo pintor y el mismo flujo con su propia configuracion.
+  const abrir = entre(index, 'async function abrirProfesionalModal(miembro) {', 'async function guardarProfesionalConfig() {');
+  assert.match(abrir, /pintarListaServiciosCompartir\(COMPARTIR_TURNOS_UI\.modal\);/);
+  assert.match(index, /if \(compartirProfesionalBtn\) compartirProfesionalBtn\.addEventListener\('click', function \(\) \{\s*compartirTurnos\(COMPARTIR_TURNOS_UI\.modal\);\s*\}\);/);
 
-  // Verifica que compartirTurnosDesdeModal consulta múltiples servicios
-  const posicion = index.indexOf('async function compartirTurnosDesdeModal() {');
-  assert.ok(posicion > 0, 'no se encontro compartirTurnosDesdeModal');
-  // Busca hasta el siguiente function o el final del script
-  const cierrePos = index.indexOf('const compartirProfesionalBtn =', posicion);
-  const compartirModal = cierrePos > posicion ? index.slice(posicion, cierrePos) : index.slice(posicion);
-  assert.match(compartirModal, /Promise\.all\(servicios/);
-  assert.match(compartirModal, /construirResumenTurnosDisponiblesMulti\(/);
-  assert.match(compartirModal, /servicios\.map\(/);
-  assert.match(compartirModal, /servicio: s, dias: dias/);
-  assert.match(compartirModal, /hayCambiosHorarioSinPublicar\(\)/);
+  // La config del modal conserva el snapshot publicado y el recordatorio de inicios.
+  const cfg = entre(index, 'const COMPARTIR_TURNOS_UI = {', 'function serviciosCompartibles() {');
+  assert.match(cfg, /modal: \{[\s\S]*requierePublicado: true/);
+  assert.match(cfg, /casillas marcadas como inicios/);
+  assert.match(cfg, /se superponen/);
+
+  const fn = entre(index, 'async function compartirTurnos(config) {', 'function pintarLinkReserva() {');
+  assert.match(fn, /if \(!horariosProfesionalCargados\)/);
+  assert.match(fn, /hayCambiosHorarioSinPublicar\(\)/);
 });
 
 test('T4 · guardar con p_horarios null y sin publicar avisa explicitamente', () => {
