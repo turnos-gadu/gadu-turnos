@@ -4354,6 +4354,14 @@
             flex: 0 0 auto; accent-color: var(--gold, #b08a4f);
         }
         .auth-legal a { color: var(--gold-ink, #6d5124); text-decoration: underline; text-underline-offset: 2px; }
+        .auth-google-alt {
+            display: block; width: 100%; margin-top: 8px; padding: 8px 12px;
+            background: transparent; border: 0; color: var(--ink-soft);
+            font-family: inherit; font-size: 12.5px; text-decoration: underline;
+            cursor: pointer;
+        }
+        .auth-google-alt:hover { color: var(--ink); }
+        .auth-google-alt:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
         /* I48/I93 · anuncio del SuperAdmin: banda oscura bajo la barra superior.
            z-index alto a propósito: tiene que quedar por encima del overlay del
@@ -5275,6 +5283,14 @@
         .sena-instrucciones { display: grid; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--ink-soft); }
         .sena-instrucciones em { font-style: normal; opacity: .8; }
         .sena-instrucciones textarea { width: 100%; min-height: 72px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12.5px; resize: vertical; }
+        .sena-preview { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+        .sena-preview-titulo { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink); }
+        .sena-preview .setting-note { margin: 0; }
+        .sena-preview-lista { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+        .sena-preview-lista li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12.5px; color: var(--ink-soft); }
+        .sena-preview-lista li span { min-width: 0; overflow-wrap: anywhere; }
+        .sena-preview-lista li strong { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .sena-preview-lista .sena-preview-vacio { display: block; font-size: 12px; color: var(--ink-soft); }
         .profesional-config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .profesional-config-grid .full { grid-column: 1 / -1; }
         .profesional-config-grid label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-soft); }
@@ -6869,12 +6885,17 @@
                         <div class="sena-monto-fila">
                             <label for="sena-porcentaje">Porcentaje de la seña</label>
                             <input id="sena-porcentaje" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0">
-                            <span class="setting-note" style="margin:0">Se calcula sobre el precio del servicio. Si queda en 0, se usa el monto fijo.</span>
+                            <span class="setting-note" style="margin:0">Se calcula sobre el precio del servicio. Si queda en 0, se usa el monto fijo. Un servicio de $0 no pide seña.</span>
                         </div>
                         <div class="sena-monto-fila">
                             <label for="sena-horas">Vigencia de la seña (horas)</label>
                             <input id="sena-horas" type="number" min="0" max="168" step="1" inputmode="numeric" value="0">
                             <span class="setting-note" style="margin:0">0 = sin vencimiento automático. Al vencer una seña pendiente, la solicitud se libera.</span>
+                        </div>
+                        <div class="sena-preview" id="sena-preview" aria-live="polite">
+                            <p class="sena-preview-titulo">Vista previa de la seña por servicio</p>
+                            <p class="setting-note">Se calcula sobre el precio de cada servicio, con redondeo al peso y tope en su precio. Si el precio del servicio es $0, no se pide seña.</p>
+                            <ul class="sena-preview-lista" id="sena-preview-lista"></ul>
                         </div>
                         <label class="sena-instrucciones" for="sena-instrucciones">
                             <span>Instrucciones o alias para pagar la seña <em>(opcional)</em></span>
@@ -7002,11 +7023,14 @@
             <button type="button" id="google-login-btn" class="w-full inline-flex items-center justify-center gap-3 px-4 py-3 rounded-lg border border-line bg-surface font-medium text-ink">
                 <i class="fab fa-google"></i> Iniciar sesión con Google
             </button>
+            <button type="button" id="google-signup-btn" class="auth-google-alt">
+                ¿No tenés cuenta? Crear cuenta con Google
+            </button>
 
             <div class="auth-legal">
                 <label for="auth-legal-acepto">
                     <input type="checkbox" id="auth-legal-acepto" aria-required="true">
-                    <span>Para crear una cuenta, acepto los <a href="/terminos" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span>
+                    <span>Para crear una cuenta nueva con email o Google, acepto los <a href="/terminos" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span>
                 </label>
             </div>
 
@@ -11491,6 +11515,7 @@
             const authScreen = document.getElementById('auth-screen');
             const authError = document.getElementById('auth-error');
             const googleLoginBtn = document.getElementById('google-login-btn');
+            const googleSignupBtn = document.getElementById('google-signup-btn');
             const logoutBtn = document.getElementById('logout-btn');
             const migrateBtn = document.getElementById('migrate-btn');
             const appBanner = document.getElementById('app-banner');
@@ -12653,9 +12678,8 @@
                 }
             }
 
-            googleLoginBtn.addEventListener('click', async function() {
+            async function iniciarConGoogle() {
                 if (!SUPABASE_LISTO) { mostrarLogin('Falta configurar Supabase.'); return; }
-                if (!validarAceptacionRegistro()) return;
                 setAuthError('');
                 authOcupado(true);
                 try {
@@ -12673,6 +12697,19 @@
                 } finally {
                     authOcupado(false);
                 }
+            }
+
+            // Inicio de sesión normal con Google: no exige el checkbox de alta.
+            googleLoginBtn.addEventListener('click', iniciarConGoogle);
+
+            // Alta con Google: sí exige aceptación expresa, igual que el alta por email.
+            googleSignupBtn.addEventListener('click', function() {
+                if (!flagsApp.registro_abierto) {
+                    setAuthError('El registro de nuevos salones está cerrado por el momento.');
+                    return;
+                }
+                if (!validarAceptacionRegistro()) return;
+                iniciarConGoogle();
             });
 
             // ─────────────────────────────────────────────────────────────
@@ -12722,7 +12759,7 @@
 
             // Deshabilita todo mientras hay una petición en curso (anti doble clic)
             function authOcupado(ocupado) {
-                [emailLoginBtn, emailSignupBtn, googleLoginBtn].forEach(function(b) { b.disabled = ocupado; });
+                [emailLoginBtn, emailSignupBtn, googleLoginBtn, googleSignupBtn].forEach(function(b) { b.disabled = ocupado; });
                 authEmail.disabled = ocupado;
                 authPassword.disabled = ocupado;
                 emailAuthForm.setAttribute('aria-busy', ocupado ? 'true' : 'false');
@@ -12967,6 +13004,7 @@
             function renderServicios() {
                 const cont = document.getElementById('servicios-list');
                 if (!cont) return;
+                pintarSenaPreview();
                 cont.setAttribute('aria-busy', store.cargando.servicios ? 'true' : 'false');
                 if (store.cargando.servicios) { pintarEsqueleto(cont, 3); return; }
                 if (!store.cargado.servicios) {
@@ -17220,6 +17258,56 @@
                 if (senaGuardar) senaGuardar.addEventListener('click', guardarSenaConfig);
             })();
 
+            function senaEfectivaPreview(precioBase, activa, tipo, montoFijo, porcentaje) {
+                // Espejo de public.gadu_sena_efectiva(uuid, integer): redondeo al
+                // peso, tope en el precio y fallback a monto fijo. Con precio 0 el
+                // monto efectivo es 0; gadu_reserva_solicitud_v2 deja
+                // requiere_sena=false porque exige v_sena_monto > 0.
+                var precio = Math.max(0, Math.round(Number(precioBase) || 0));
+                if (!activa) return 0;
+                var pct = Math.min(100, Math.max(0, Number(porcentaje) || 0));
+                if (tipo === 'porcentaje' && pct > 0 && precio > 0) {
+                    return Math.min(precio, Math.round(precio * pct / 100));
+                }
+                return Math.min(precio, Math.max(0, Math.round(Number(montoFijo) || 0)));
+            }
+
+            function pintarSenaPreview() {
+                var lista = document.getElementById('sena-preview-lista');
+                if (!lista) return;
+                var activa = !!(document.getElementById('sena-activa') || {}).checked;
+                var tipo = (document.getElementById('sena-tipo') || {}).value === 'porcentaje' ? 'porcentaje' : 'monto';
+                var monto = Number((document.getElementById('sena-monto') || {}).value) || 0;
+                var porcentaje = Number((document.getElementById('sena-porcentaje') || {}).value) || 0;
+                var servicios = (store.servicios || []).slice().sort(function (a, b) {
+                    return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
+                });
+                lista.textContent = '';
+                if (!servicios.length) {
+                    var vacio = document.createElement('li');
+                    vacio.className = 'sena-preview-vacio';
+                    vacio.textContent = 'Cargá servicios para ver la seña resultante de cada uno.';
+                    lista.appendChild(vacio);
+                    return;
+                }
+                servicios.forEach(function (servicio) {
+                    var li = document.createElement('li');
+                    var nombre = document.createElement('span');
+                    nombre.textContent = (servicio.nombre || 'Servicio') + ' · precio $' +
+                        (Number(servicio.precio_base) || 0).toLocaleString('es-AR');
+                    var valor = document.createElement('strong');
+                    if (!activa) {
+                        valor.textContent = '—';
+                    } else {
+                        var efectiva = senaEfectivaPreview(servicio.precio_base, true, tipo, monto, porcentaje);
+                        valor.textContent = efectiva > 0 ? '$' + efectiva.toLocaleString('es-AR') : 'Sin seña';
+                    }
+                    li.appendChild(nombre);
+                    li.appendChild(valor);
+                    lista.appendChild(li);
+                });
+            }
+
             function pintarSenaConfig() {
                 const activa = document.getElementById('sena-activa');
                 const monto = document.getElementById('sena-monto');
@@ -17246,6 +17334,7 @@
                 monto.disabled = !activa.checked;
                 if (instrucciones) instrucciones.value = contexto.senaInstrucciones || '';
                 if (estado) estado.textContent = '';
+                pintarSenaPreview();
             }
 
             async function guardarSenaConfig() {
@@ -17311,8 +17400,15 @@
                         if (tipo) tipo.disabled = !activa.checked;
                         if (porcentaje) porcentaje.disabled = !activa.checked;
                         if (horas) horas.disabled = !activa.checked;
+                        pintarSenaPreview();
                     });
                 }
+                ['sena-tipo', 'sena-monto', 'sena-porcentaje'].forEach(function (id) {
+                    const campo = document.getElementById(id);
+                    if (!campo) return;
+                    campo.addEventListener('input', pintarSenaPreview);
+                    campo.addEventListener('change', pintarSenaPreview);
+                });
             })();
 
             function mostrarUpsellMultiStaff() {
