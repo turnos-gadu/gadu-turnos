@@ -5268,6 +5268,7 @@
         .sena-monto-fila { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
         .sena-monto-fila label { font-size: 12px; color: var(--ink-soft); }
         .sena-monto-fila input { max-width: 160px; min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+        .sena-monto-fila select { max-width: 240px; min-height: 38px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
         .sena-instrucciones { display: grid; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--ink-soft); }
         .sena-instrucciones em { font-style: normal; opacity: .8; }
         .sena-instrucciones textarea { width: 100%; min-height: 72px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12.5px; resize: vertical; }
@@ -6841,8 +6842,20 @@
                             <span>Pedir seña al reservar online</span>
                         </label>
                         <div class="sena-monto-fila">
+                            <label for="sena-tipo">Tipo de seña</label>
+                            <select id="sena-tipo">
+                                <option value="monto">Monto fijo</option>
+                                <option value="porcentaje">Porcentaje del servicio</option>
+                            </select>
+                        </div>
+                        <div class="sena-monto-fila">
                             <label for="sena-monto">Monto de la seña</label>
                             <input id="sena-monto" type="number" min="0" step="100" inputmode="decimal" value="0">
+                        </div>
+                        <div class="sena-monto-fila">
+                            <label for="sena-porcentaje">Porcentaje de la seña</label>
+                            <input id="sena-porcentaje" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0">
+                            <span class="setting-note" style="margin:0">Se calcula sobre el precio del servicio. Si queda en 0, se usa el monto fijo.</span>
                         </div>
                         <label class="sena-instrucciones" for="sena-instrucciones">
                             <span>Instrucciones o alias para pagar la seña <em>(opcional)</em></span>
@@ -7809,7 +7822,7 @@
             const CLAVES = CLAVES_BASE.concat(CLAVES_FINANZAS);
 
             // I39 · contexto multi-tenant. Vive SOLO en memoria (nunca en localStorage).
-            const contexto = { salonId: null, rol: null, userId: null, email: null, nombreSalon: '', logoUrl: '', telefono: '', instagram: '', descripcion: '', rubro: '', bio: '', fotoPortadaUrl: '', slug: '', publicado: false, direccion: '', landingTema: 'libreta', landingModo: 'dia', senaActiva: false, senaMonto: 0, senaInstrucciones: '', esFundador: false };
+            const contexto = { salonId: null, rol: null, userId: null, email: null, nombreSalon: '', logoUrl: '', telefono: '', instagram: '', descripcion: '', rubro: '', bio: '', fotoPortadaUrl: '', slug: '', publicado: false, direccion: '', landingTema: 'libreta', landingModo: 'dia', senaActiva: false, senaMonto: 0, senaInstrucciones: '', senaTipo: 'monto', senaPorcentaje: 0, senaHoras: 0, esFundador: false };
 
             // GADU Turnos · funciones retiradas de la experiencia.
             // El código de datos históricos se conserva; estas banderas solo
@@ -7887,6 +7900,9 @@
                 contexto.senaActiva = false;
                 contexto.senaMonto = 0;
                 contexto.senaInstrucciones = '';
+                contexto.senaTipo = 'monto';
+                contexto.senaPorcentaje = 0;
+                contexto.senaHoras = 0;
                 contexto.esFundador = false;
                 temaPaginaSeleccionado = null;
                 modoPaginaSeleccionado = null;
@@ -7931,11 +7947,19 @@
                     const CAMPOS_I110 = CAMPOS_I69 + ', landing_tema, landing_modo';
                     const CAMPOS_I111 = CAMPOS_I110 + ', sena_online_activa, sena_online_monto, es_fundador';
                     const CAMPOS_I114 = CAMPOS_I111 + ', sena_online_instrucciones';
+                    const CAMPOS_I152 = CAMPOS_I114 + ', sena_online_tipo, sena_online_porcentaje, sena_online_horas';
                     let consultaSalon = await supabase
                         .from('salones')
-                        .select(CAMPOS_I114)
+                        .select(CAMPOS_I152)
                         .eq('id', contexto.salonId)
                         .limit(1);
+                    if (consultaSalon.error) {
+                        consultaSalon = await supabase
+                            .from('salones')
+                            .select(CAMPOS_I114)
+                            .eq('id', contexto.salonId)
+                            .limit(1);
+                    }
                     if (consultaSalon.error) {
                         consultaSalon = await supabase
                             .from('salones')
@@ -8004,6 +8028,9 @@
                         contexto.senaActiva = salon.sena_online_activa === true;
                         contexto.senaMonto = Number(salon.sena_online_monto) || 0;
                         contexto.senaInstrucciones = String(salon.sena_online_instrucciones || '').trim();
+                        contexto.senaTipo = salon.sena_online_tipo === 'porcentaje' ? 'porcentaje' : 'monto';
+                        contexto.senaPorcentaje = Number(salon.sena_online_porcentaje) || 0;
+                        contexto.senaHoras = Number(salon.sena_online_horas) || 0;
                         contexto.esFundador = salon.es_fundador === true;
                     }
                 } catch (error) { /* sin salon visible: queda el logo por defecto */ }
@@ -17183,11 +17210,21 @@
             function pintarSenaConfig() {
                 const activa = document.getElementById('sena-activa');
                 const monto = document.getElementById('sena-monto');
+                const tipo = document.getElementById('sena-tipo');
+                const porcentaje = document.getElementById('sena-porcentaje');
                 const instrucciones = document.getElementById('sena-instrucciones');
                 const estado = document.getElementById('sena-estado');
                 if (!activa || !monto) return;
                 activa.checked = contexto.senaActiva === true;
                 monto.value = String(Number(contexto.senaMonto) || 0);
+                if (tipo) {
+                    tipo.value = contexto.senaTipo === 'porcentaje' ? 'porcentaje' : 'monto';
+                    tipo.disabled = !activa.checked;
+                }
+                if (porcentaje) {
+                    porcentaje.value = String(Number(contexto.senaPorcentaje) || 0);
+                    porcentaje.disabled = !activa.checked;
+                }
                 monto.disabled = !activa.checked;
                 if (instrucciones) instrucciones.value = contexto.senaInstrucciones || '';
                 if (estado) estado.textContent = '';
@@ -17204,6 +17241,10 @@
                 }
                 const activa = !!(document.getElementById('sena-activa') || {}).checked;
                 const monto = Math.max(0, Math.round(Number((document.getElementById('sena-monto') || {}).value) || 0));
+                const tipoSelect = document.getElementById('sena-tipo');
+                const tipo = tipoSelect && tipoSelect.value === 'porcentaje' ? 'porcentaje' : 'monto';
+                const porcentajeNum = Number((document.getElementById('sena-porcentaje') || {}).value);
+                const porcentaje = Math.round(Math.max(0, Math.min(100, Number.isFinite(porcentajeNum) ? porcentajeNum : 0)) * 100) / 100;
                 const instrucciones = String((document.getElementById('sena-instrucciones') || {}).value || '').trim().slice(0, 500);
                 const boton = document.getElementById('sena-guardar');
                 const estado = document.getElementById('sena-estado');
@@ -17211,22 +17252,27 @@
                 if (boton) { boton.disabled = true; boton.innerHTML = 'Guardando…'; }
                 if (estado) estado.textContent = '';
                 try {
-                    const { error } = await supabase.rpc('gadu_guardar_sena_config_v2', {
+                    const { error } = await supabase.rpc('gadu_guardar_sena_config_v3', {
                         p_salon_id: contexto.salonId,
                         p_activa: activa,
                         p_monto: monto,
-                        p_instrucciones: instrucciones
+                        p_instrucciones: instrucciones,
+                        p_tipo: tipo,
+                        p_porcentaje: porcentaje,
+                        p_horas: Number(contexto.senaHoras) || 0
                     });
                     if (error) throw error;
                     contexto.senaActiva = activa;
                     contexto.senaMonto = monto;
                     contexto.senaInstrucciones = instrucciones;
+                    contexto.senaTipo = tipo;
+                    contexto.senaPorcentaje = porcentaje;
                     pintarSenaConfig();
                     if (estado) estado.textContent = 'Guardado ✓';
                     mostrarBanner('Configuración de seña actualizada.', 'ok');
                 } catch (error) {
                     console.error('No se pudo guardar la seña:', error);
-                    mostrarBanner('No se pudo guardar la seña. Verificá que la migración i114 esté aplicada.', 'error');
+                    mostrarBanner('No se pudo guardar la seña. Verificá que la migración i152 esté aplicada.', 'error');
                 } finally {
                     if (boton) { boton.disabled = false; boton.innerHTML = textoBoton; }
                 }
@@ -17235,9 +17281,13 @@
             (function conectarSenaConfig() {
                 const activa = document.getElementById('sena-activa');
                 const monto = document.getElementById('sena-monto');
+                const tipo = document.getElementById('sena-tipo');
+                const porcentaje = document.getElementById('sena-porcentaje');
                 if (activa && monto) {
                     activa.addEventListener('change', function () {
                         monto.disabled = !activa.checked;
+                        if (tipo) tipo.disabled = !activa.checked;
+                        if (porcentaje) porcentaje.disabled = !activa.checked;
                     });
                 }
             })();

@@ -726,15 +726,43 @@
         Array.prototype.forEach.call(caja.querySelectorAll('.chip'), function (chip) {
           chip.setAttribute('aria-pressed', chip.dataset.id === String(select.value) ? 'true' : 'false');
         });
+        // I152 · La seña depende del precio del servicio seleccionado.
+        pintarSenaNota();
+      }
+
+      function servicioActualReserva() {
+        var select = $('reserva-servicio');
+        var id = select ? String(select.value || '') : '';
+        if (!id) return null;
+        for (var i = 0; i < SERVICIOS.length; i++) {
+          if (String(SERVICIOS[i].id) === id) return SERVICIOS[i];
+        }
+        return null;
       }
 
       function pintarSenaNota() {
         var nota = $('sena-nota');
         if (!nota) return;
-        if (SALON && SALON.requiere_sena && Number(SALON.sena_monto) > 0) {
-          var monto = Number(SALON.sena_monto) || 0;
+        // I152 · El RPC gadu_reserva_salon devuelve sena_monto efectivo por
+        // servicio (porcentaje redondeado en SQL o monto fijo de fallback).
+        // El frontend no calcula el porcentaje: solo muestra el dato del servidor.
+        var servicio = servicioActualReserva();
+        var monto = 0;
+        var tieneMontoServicio = !!(servicio && servicio.sena_monto !== undefined && servicio.sena_monto !== null);
+        if (tieneMontoServicio) {
+          monto = Math.max(0, Number(servicio.sena_monto) || 0);
+        } else if (SALON && SALON.requiere_sena && Number(SALON.sena_monto) > 0) {
+          // Compatibilidad con un backend anterior sin sena_monto por servicio.
+          monto = Number(SALON.sena_monto) || 0;
+        }
+        if (SALON && monto > 0) {
           var instrucciones = String(SALON.sena_instrucciones || '').trim();
-          nota.textContent = 'Este salón pide una seña de $' + monto.toLocaleString('es-AR') + ' para confirmar la reserva.' +
+          var detallePorcentaje = '';
+          if (SALON.sena_tipo === 'porcentaje' && Number(SALON.sena_porcentaje) > 0) {
+            detallePorcentaje = ' (' + Number(SALON.sena_porcentaje).toLocaleString('es-AR') + '% del servicio)';
+          }
+          nota.textContent = 'Este salón pide una seña de $' + monto.toLocaleString('es-AR') + detallePorcentaje +
+            ' para confirmar la reserva.' +
             (instrucciones
               ? '\n' + instrucciones
               : '\nLa seña se coordina con el salón.');
