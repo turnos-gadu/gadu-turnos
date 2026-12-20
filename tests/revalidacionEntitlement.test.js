@@ -104,18 +104,20 @@ test('T1-C · pintarMiPlan usa límite efectivo cuando Control Pro está activo'
   assert.match(html, /\[.Personas activas., nombrePersonas\(limiteEfectivo\)/);
 });
 
-test('T1-C · avisoEstadoPlan retorna null si controlProVigente es true', () => {
+test('T1-C · I154 - avisoEstadoPlan prioriza la suspensión sobre controlProVigente', () => {
   const html = readFileSync(join(RAIZ, "index.html"), "utf8");
   // Buscar la función avisoEstadoPlan
   const idx = html.indexOf("function avisoEstadoPlan()");
   assert.ok(idx >= 0, "falta function avisoEstadoPlan");
   const fn = html.slice(idx, html.indexOf("function ", idx + 20));
-  // Debe tener el check de controlProVigente() al inicio
+  // I154: la suspensión se evalúa antes que el atajo de Control Pro.
+  assert.match(fn, /if \(planVigente\.estado === 'suspendido'\) \{/);
   assert.match(fn, /if \(controlProVigente\(\)\) return null;/);
-  // Y debe estar ANTES del check de planVigente.disponible
-  const checkIdx = fn.indexOf("if (controlProVigente()");
   const dispIdx = fn.indexOf("if (!planVigente.disponible");
-  assert.ok(checkIdx >= 0 && dispIdx > checkIdx, "controlProVigente check debe ir antes");
+  const suspIdx = fn.indexOf("planVigente.estado === 'suspendido'");
+  const checkIdx = fn.indexOf("if (controlProVigente()");
+  assert.ok(dispIdx >= 0 && suspIdx > dispIdx, "la suspensión se evalúa después de tener estado");
+  assert.ok(checkIdx > suspIdx, "controlProVigente debe quedar después de la guarda de suspensión");
 });
 
 test('T1 · el resto del puente sigue intacto', () => {

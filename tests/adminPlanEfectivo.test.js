@@ -20,7 +20,7 @@ const { join } = require('node:path');
 const RAIZ = join(__dirname, '..');
 const admin = readFileSync(join(RAIZ, 'admin.html'), 'utf8');
 const sql = readFileSync(
-  join(RAIZ, 'supabase', 'sql', 'i119_admin_plan_efectivo.sql'),
+  join(RAIZ, 'supabase', 'sql', 'i155_gadu_admin_plan_efectivo_unico.sql'),
   'utf8',
 );
 

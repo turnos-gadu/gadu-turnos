@@ -16415,6 +16415,8 @@
             // ¿Control otorga Pro vigente a este salón? (flag + caché + fecha)
             function controlProVigente() {
                 const control = planVigente.control;
+                // I154: la suspensión local manda aunque la caché de Control siga diciendo Pro.
+                if (planVigente.estado === 'suspendido') return false;
                 return !!(control && control.habilitado && control.proEfectivo);
             }
 
@@ -16562,9 +16564,13 @@
             // Gratis (alta nueva) o de Pro (cortesía), así que no se nombra el
             // plan en el mensaje; el chip de arriba ya dice cuál es.
             function avisoEstadoPlan() {
+                if (!planVigente.disponible || !planVigente.estado) return null;
+                // I154: la suspensión del salón manda sobre cualquier Pro de Control.
+                if (planVigente.estado === 'suspendido') {
+                    return { tipo: 'warn', texto: 'Tu salón está suspendido. Escribinos para reactivarlo.' };
+                }
                 // I146: si Control Pro está activo, no mostramos avisos de vencimiento.
                 if (controlProVigente()) return null;
-                if (!planVigente.disponible || !planVigente.estado) return null;
                 // El Plan Gratis no vence: no mostramos trial/vencimiento a
                 // quien trabaja solo. Solo se avisa una suspensión real.
                 const planActual = planVigente.plan || contexto.planId || 'gratis';
@@ -16598,8 +16604,6 @@
                         return { tipo: 'warn', texto: 'Tu plan venció. Pasaste al Plan Gratis. Tus datos siguen guardados.' };
                     case 'trial_vencido':
                         return { tipo: 'warn', texto: 'La prueba terminó. Pasaste al Plan Gratis. Tus datos siguen guardados.' };
-                    case 'suspendido':
-                        return { tipo: 'warn', texto: 'Tu salón está suspendido. Escribinos para reactivarlo.' };
                     default:
                         return null;    // active: no hace falta avisar nada
                 }
