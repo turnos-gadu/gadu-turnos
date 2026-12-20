@@ -102,7 +102,7 @@ test('admin · calcularSaas ya no calcula MRR', () => {
 });
 
 test('sw.js · v33 por Fase 2', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v36';/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v37';/);
   assert.doesNotMatch(sw, /gadu-turnos-v30/);
 });
 

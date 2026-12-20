@@ -58,5 +58,5 @@ test('el loader respeta tema, movimiento reducido y visibilidad del telón', () 
 test('el SW precachea el loader/engine y sube la versión de caché', () => {
   assert.match(sw, /'vendor\/thinking-orbs\/engine\.es\.js'/);
   assert.match(sw, /'vendor\/thinking-orbs-splash\.js'/);
-  assert.match(sw, /const CACHE = 'gadu-turnos-v36';/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v37';/);
 });

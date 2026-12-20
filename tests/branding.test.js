@@ -59,7 +59,7 @@ test('branding · no quedan referencias viejas en vistas, JS, SW ni manifest', (
     assert.doesNotMatch(texto, /logo azul gadu para fondo blanco|logo blanco gadu para fondo oscuro/);
     assert.doesNotMatch(texto, /favicon web\.png|favicon exagonal\.png|logo nuevo gadu turnos_transparent/);
   });
-  assert.match(index, /og-gadu-turnos\.png\?v=8/);
+  assert.match(index, /og-gadu-turnos\.jpg\?v=9/);
   assert.doesNotMatch(index, /icon-512\.png\?v=7/);
 });
 
@@ -71,17 +71,17 @@ test('branding · index, reservar, portal, soporte y admin usan el emblema', () 
   assert.match(index, /summary_large_image/);
   assert.match(reservar, /property="og:image"/);
   assert.match(reservar, /summary_large_image/);
-  assert.match(reservar, /og-gadu-turnos\.png\?v=8/);
+  assert.match(reservar, /og-gadu-turnos\.jpg\?v=9/);
 });
 
 test('branding · manifest, SW y generador quedan alineados', () => {
   assert.match(manifest, /favicon-16\.png\?v=8/);
   assert.match(manifest, /icon-maskable-512\.png\?v=8/);
-  assert.match(sw, /const CACHE = 'gadu-turnos-v36';/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v37';/);
   assert.match(sw, /'gadu-turnos-emblem\.png'/);
-  assert.match(sw, /'og-gadu-turnos\.png'/);
+  assert.match(sw, /'og-gadu-turnos\.jpg'/);
   assert.doesNotMatch(sw, /logo azul gadu|logo blanco gadu/);
   assert.match(leer('generate-icons.py'), /gadu-turnos-emblem\.png/);
-  assert.match(leer('generate-icons.py'), /og-gadu-turnos\.png/);
+  assert.match(leer('generate-icons.py'), /og-gadu-turnos\.jpg/);
   assert.match(leer('generate-icons.js'), /generate-icons\.py/);
 });

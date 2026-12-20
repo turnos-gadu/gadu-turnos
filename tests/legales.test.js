@@ -132,7 +132,7 @@ test('vercel reescribe las rutas legales limpias', () => {
 });
 
 test('SW v33 cachea los documentos y sus rutas offline', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v36'/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v37'/);
   for (const archivo of ['terminos.html', 'privacidad.html', 'cookies.html', 'aviso-legal.html', 'legal.css']) {
     assert.match(sw, new RegExp(archivo.replace('.', '\\.')));
   }

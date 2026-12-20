@@ -3,8 +3,9 @@
 // sin conexión y para no devolver nunca "undefined" en respondWith (iOS muestra
 // "no se puede abrir la página" en ese caso).
 // GADU v36: orb animado de carga (thinking-orbs) y shell actualizado.
+// GADU v37: tarjeta OG comercial JPG y shell actualizado.
 // Subir esta constante cada vez que cambie el shell.
-const CACHE = 'gadu-turnos-v36';
+const CACHE = 'gadu-turnos-v37';
 // Causa 3 · red colgada: la navegación no espera más de 8 s al servidor; al
 // agotarse se aborta el fetch y el catch sirve el respaldo en caché.
 const TIMEOUT_NAVEGACION_MS = 8000;
@@ -26,7 +27,7 @@ const SHELL = [
     'styles.css',
     'gadu-temas.css',
     'gadu-turnos-emblem.png',
-    'og-gadu-turnos.png',
+    'og-gadu-turnos.jpg',
     'icon-192.png',
     'icon-512.png',
     'apple-touch-icon.png',

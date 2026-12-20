@@ -73,6 +73,6 @@ test('admin · métricas y pintado toleran los bloques eliminados', () => {
 });
 
 test('sw.js · v33 por el cambio de admin.html', () => {
-  assert.match(sw, /const CACHE = 'gadu-turnos-v36';/);
+  assert.match(sw, /const CACHE = 'gadu-turnos-v37';/);
   assert.doesNotMatch(sw, /gadu-turnos-v30/);
 });
