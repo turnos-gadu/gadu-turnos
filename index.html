@@ -3940,7 +3940,8 @@
         /* Toast y aviso de actualización tampoco deben quedar sobre un modal. */
         body:has(.modal-overlay:not(.hidden)) button.fab,
         body:has(.modal-overlay:not(.hidden)) .toast-notif,
-        body:has(.modal-overlay:not(.hidden)) .sw-update { display: none; }
+        body:has(.modal-overlay:not(.hidden)) .sw-update,
+        body:has(.modal-overlay:not(.hidden)) .ads-banner { display: none; }
 
         /* La barra de acciones del formulario flota por encima del bottom-nav */
         @media (max-width: 1023px) {
@@ -4375,6 +4376,9 @@
             border-bottom: 1px solid rgba(255, 255, 255, .10);
             box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
         }
+        /* .hidden de Tailwind (styles.css) queda antes en la cascada que
+           .ads-banner; esta regla propia hace que cerrar la × lo oculte de verdad. */
+        .ads-banner.hidden { display: none !important; }
         .ads-banner.ads-aviso { background: #3A2A1E; border-bottom-color: var(--gold); }
         .ads-banner.ads-urgente { background: #3A1F1D; border-bottom-color: var(--danger, #E0796E); color: #FFE9E6; }
         .ads-texto { flex: 1; min-width: 0; }
@@ -11596,13 +11600,16 @@
             }
 
             // I95 · Banner de anuncios del SuperAdmin.
-            // Guardamos SOLO { id, ts } del último anuncio cerrado:
-            //   · anuncio nuevo (id distinto) → se muestra igual
-            //   · mismo anuncio re-publicado (creado_en > ts) → se vuelve a mostrar
+            // Guardamos SOLO { id, creado_en } del último anuncio cerrado:
+            //   · mismo id y mismo creado_en → cerrado, no se vuelve a mostrar
+            //   · otro id o creado_en distinto → se muestra
             //   · valor viejo o corrupto → se descarta para no bloquear el banner
+            //   · si localStorage falla (modo privado) → fallback en memoria
             const CLAVE_ANUNCIO = "eli_anuncio_oculto";
+            var anuncioCerradoMemoria = null;
 
             function leerAnuncioOculto() {
+                if (anuncioCerradoMemoria) return anuncioCerradoMemoria;
                 try {
                     const crudo = localStorage.getItem(CLAVE_ANUNCIO);
                     if (!crudo) return null;
@@ -11611,18 +11618,16 @@
                     localStorage.removeItem(CLAVE_ANUNCIO);
                     return null;
                 } catch (error) {
-                    try { localStorage.removeItem(CLAVE_ANUNCIO); } catch (e) { /* modo privado */ }
-                    return null;
+                    return anuncioCerradoMemoria;
                 }
             }
 
             function anuncioFueCerrado(aviso) {
                 const guardado = leerAnuncioOculto();
                 if (!guardado) return false;
-                if (guardado.id !== aviso.id) return false;      // otro anuncio → mostrar
-                const creado = aviso.creado_en ? new Date(aviso.creado_en).getTime() : 0;
-                const cerrado = Number(guardado.ts) || 0;
-                return creado <= cerrado;                        // re-publicado → mostrar
+                if (String(guardado.id) !== String(aviso.id)) return false; // otro anuncio → mostrar
+                if (guardado.creado_en === undefined) return true;          // formato viejo {id, ts}
+                return String(guardado.creado_en) === String(aviso.creado_en || "");
             }
 
             async function cargarAnuncio() {
@@ -11656,6 +11661,7 @@
 
                     texto.textContent = mensaje;
                     banner.dataset.anuncioId = aviso.id;
+                    banner.dataset.anuncioCreado = aviso.creado_en || "";
                     banner.classList.remove("hidden");
 
                     // Un único listener: lee el id vigente del dataset, así sirve
@@ -11665,9 +11671,12 @@
                         cerrar.dataset.enganchado = "1";
                         cerrar.addEventListener("click", function () {
                             const id = banner.dataset.anuncioId || "";
+                            const creadoEn = banner.dataset.anuncioCreado || "";
+                            const estado = { id: id, creado_en: creadoEn };
+                            anuncioCerradoMemoria = estado;
                             try {
-                                localStorage.setItem(CLAVE_ANUNCIO, JSON.stringify({ id: id, ts: Date.now() }));
-                            } catch (error) { /* modo privado */ }
+                                localStorage.setItem(CLAVE_ANUNCIO, JSON.stringify(estado));
+                            } catch (error) { /* modo privado: queda en memoria */ }
                             banner.classList.add("hidden");
                         });
                     }

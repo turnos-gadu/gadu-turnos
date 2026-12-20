@@ -46,9 +46,44 @@ test('T3 - banner de anuncio: nunca se muestra si el texto esta vacio y el cierr
   assert.match(cargar, /const vigente = aviso && mensaje &&/);
   assert.match(cargar, /texto\.textContent = mensaje;/);
   assert.doesNotMatch(cargar, /texto\.textContent = aviso\.mensaje;/);
-  // Al cerrar se guarda el cierre en localStorage y se oculta el banner.
-  assert.match(cargar, /localStorage\.setItem\(CLAVE_ANUNCIO, JSON\.stringify\(\{ id: id, ts: Date\.now\(\) \}\)\);/);
+  // Al cerrar se guarda { id, creado_en } en localStorage (sin reloj del cliente)
+  // y se oculta el banner.
+  assert.match(cargar, /banner\.dataset\.anuncioCreado = aviso\.creado_en \|\| "";/);
+  assert.match(cargar, /const estado = \{ id: id, creado_en: creadoEn \};/);
+  assert.match(cargar, /anuncioCerradoMemoria = estado;/);
+  assert.match(cargar, /localStorage\.setItem\(CLAVE_ANUNCIO, JSON\.stringify\(estado\)\);/);
   assert.match(cargar, /banner\.classList\.add\("hidden"\);/);
+  assert.doesNotMatch(cargar, /ts:\s*Date\.now\(\)/);
+});
+
+test('T3 - .ads-banner.hidden gana la cascada y tambien se oculta con modal abierto', () => {
+  assert.match(index, /\.ads-banner\.hidden\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  const regla = entre(index, 'body:has(.modal-overlay:not(.hidden)) button.fab,', '/* La barra de acciones del formulario');
+  assert.match(regla, /body:has\(\.modal-overlay:not\(\.hidden\)\) \.ads-banner/);
+});
+
+test('T3 - cierre por id + creado_en, sin reloj del cliente, y fallback en memoria', () => {
+  const bloque = entre(index, 'const CLAVE_ANUNCIO = "eli_anuncio_oculto";', 'async function cargarAnuncio() {');
+  assert.match(bloque, /var anuncioCerradoMemoria = null;/);
+  assert.match(bloque, /function leerAnuncioOculto\(\) \{[\s\S]*?if \(anuncioCerradoMemoria\) return anuncioCerradoMemoria;/);
+  assert.match(bloque, /function anuncioFueCerrado\(aviso\) \{/);
+  assert.match(bloque, /String\(guardado\.id\) !== String\(aviso\.id\)/);
+  assert.match(bloque, /String\(guardado\.creado_en\) === String\(aviso\.creado_en \|\| ""\)/);
+  assert.doesNotMatch(bloque, /new Date\(/);
+  assert.doesNotMatch(bloque, /Date\.now\(\)/);
+});
+
+test('T3 - logica de cierre: mismo id+creado_en cerrado; distinto creado_en o id abre; memoria sin storage', () => {
+  const bloque = entre(index, 'const CLAVE_ANUNCIO = "eli_anuncio_oculto";', 'async function cargarAnuncio() {');
+  const fabrica = new Function('localStorage', bloque + '; return { anuncioFueCerrado: anuncioFueCerrado, leerAnuncioOculto: leerAnuncioOculto, cerrarMemoria: function (estado) { anuncioCerradoMemoria = estado; } };');
+  const storageCaido = { getItem: function () { throw new Error('privado'); }, setItem: function () { throw new Error('privado'); }, removeItem: function () { throw new Error('privado'); } };
+  const api = fabrica(storageCaido);
+  const aviso = { id: 'a', creado_en: '2026-01-01T00:00:00Z' };
+  assert.equal(api.anuncioFueCerrado(aviso), false);
+  api.cerrarMemoria({ id: 'a', creado_en: '2026-01-01T00:00:00Z' });
+  assert.equal(api.anuncioFueCerrado(aviso), true, 'mismo id y creado_en → cerrado');
+  assert.equal(api.anuncioFueCerrado({ id: 'a', creado_en: '2026-01-02T00:00:00Z' }), false, 'distinto creado_en → mostrar');
+  assert.equal(api.anuncioFueCerrado({ id: 'b', creado_en: '2026-01-01T00:00:00Z' }), false, 'otro id → mostrar');
 });
 
 test('T2 · #link-reserva-card tiene checkboxes para servicios y boton Compartir turnos disponibles', () => {
