@@ -2546,13 +2546,13 @@
            posiciona y se pinta. */
         .toast-notif {
             position: fixed;
-            /* Abajo y por encima de banners y modales: antes estaba en top:16px
-               con z-index 120 y el banner de perfil (z 210) lo tapaba. */
+            /* Debajo de los modales (z-50) para no tapar sus acciones; además
+               se oculta mientras haya un modal abierto (ver regla :has). */
             top: auto;
             bottom: calc(20px + env(safe-area-inset-bottom, 0px));
             left: 50%;
             transform: translateX(-50%);
-            z-index: 999999 !important;
+            z-index: 45 !important;
             max-width: min(420px, calc(100vw - 32px));
             padding: 12px 18px;
             border-radius: 12px;
@@ -3937,7 +3937,10 @@
         }
         /* ── I16 · FAB, sticky y acciones del modal ── */
         /* El FAB no tapa ningún modal abierto */
-        body:has(.modal-overlay:not(.hidden)) button.fab { display: none; }
+        /* Toast y aviso de actualización tampoco deben quedar sobre un modal. */
+        body:has(.modal-overlay:not(.hidden)) button.fab,
+        body:has(.modal-overlay:not(.hidden)) .toast-notif,
+        body:has(.modal-overlay:not(.hidden)) .sw-update { display: none; }
 
         /* La barra de acciones del formulario flota por encima del bottom-nav */
         @media (max-width: 1023px) {
@@ -4488,7 +4491,7 @@
         /* I50 · banner de actualización del Service Worker */
         .sw-update {
             position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
-            z-index: 95; display: flex; align-items: center; gap: 12px;
+            z-index: 45; display: flex; align-items: center; gap: 12px;
             max-width: calc(100vw - 32px); padding: 10px 12px 10px 16px;
             background: var(--surface); color: var(--ink);
             border: 1px solid var(--line); border-radius: 12px;
