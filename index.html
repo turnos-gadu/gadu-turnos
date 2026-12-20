@@ -5107,20 +5107,48 @@
             border-top: 1px solid var(--line);
             padding-top: 12px;
         }
-        .compartir-turnos-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        .compartir-turnos-fila select {
-            flex: 1 1 180px;
-            min-height: 40px;
-            padding: 8px 10px;
+        .compartir-turnos-estado { margin: 0; min-height: 1em; }
+        .servicios-lista {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            padding: 8px;
             border: 1px solid var(--line);
             border-radius: 8px;
             background: var(--surface);
-            color: var(--ink);
-            font: inherit;
-            font-size: 13px;
         }
-        .compartir-turnos-fila .btn-secondary { min-height: 40px; }
-        .compartir-turnos-estado { margin: 0; min-height: 1em; }
+        .servicio-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--ink);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .servicio-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 auto;
+            margin: 0;
+        }
+        .servicio-todo {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--ink);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .servicio-todo input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 auto;
+            margin: 0;
+        }
         .tema-pagina-card {
             margin-top: 18px;
             padding: 14px;
@@ -6788,11 +6816,15 @@
                             <a id="link-reserva-abrir" class="btn-primary px-4 py-2.5 rounded-lg font-medium text-sm inline-flex items-center" href="#" target="_blank" rel="noopener noreferrer">Abrir</a>
                         </div>
                         <div class="compartir-turnos" id="compartir-turnos">
-                            <label for="compartir-turnos-servicio" class="setting-label" style="margin:0">Compartir turnos disponibles</label>
-                            <div class="compartir-turnos-fila">
-                                <select id="compartir-turnos-servicio" aria-label="Servicio para compartir turnos"></select>
-                                <button type="button" id="compartir-turnos-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
+                            <label for="compartir-turnos-servicio-todos" class="setting-label" style="margin:0">Compartir turnos disponibles</label>
+                            <label class="servicio-todo">
+                                <input type="checkbox" id="compartir-turnos-servicio-todos" checked>
+                                Todos los servicios
+                            </label>
+                            <div id="compartir-turnos-servicios-lista" class="servicios-lista">
+                                <!-- checkboxes individuales se agregan dinámicamente -->
                             </div>
+                            <button type="button" id="compartir-turnos-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
                             <p id="compartir-turnos-estado" class="setting-note compartir-turnos-estado" role="status" aria-live="polite"></p>
                         </div>
                     </div>
@@ -7342,11 +7374,15 @@
                     <span id="profesional-badge-estado" class="semana-badge"></span>
                 </div>
                 <div id="profesional-compartir" style="margin-top:14px">
-                    <label for="profesional-compartir-servicio" class="setting-label" style="margin:0">Compartir turnos disponibles</label>
-                    <div class="compartir-turnos-fila">
-                        <select id="profesional-compartir-servicio" aria-label="Servicio para compartir turnos"></select>
-                        <button type="button" id="profesional-compartir-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
+                    <label for="profesional-compartir-servicio-todos" class="setting-label" style="margin:0">Compartir turnos disponibles</label>
+                    <label class="servicio-todo">
+                        <input type="checkbox" id="profesional-compartir-servicio-todos" checked>
+                        Todos los servicios
+                    </label>
+                    <div id="profesional-compartir-servicios-lista" class="servicios-lista">
+                        <!-- checkboxes individuales se agregan dinámicamente -->
                     </div>
+                    <button type="button" id="profesional-compartir-btn" class="btn-secondary px-4 py-2.5 rounded-lg font-medium text-sm">Compartir turnos disponibles</button>
                     <p class="setting-note" style="margin:8px 0 0">Se comparte la disponibilidad ya publicada en la base, no los cambios sin guardar. Si no aparece cupo, revisá que los días tengan casillas marcadas como inicios y que no estén ocupados o superpuestos.</p>
                     <p id="profesional-compartir-estado" class="setting-note" role="status" aria-live="polite" style="min-height:1em;margin:4px 0 0"></p>
                 </div>
@@ -16554,47 +16590,83 @@
             var COMPARTIR_TURNOS_DIAS = 10;
 
             function pintarCompartirTurnosServicios() {
-                const select = document.getElementById('compartir-turnos-servicio');
-                if (!select) return;
-                const actual = select.value;
+                const lista = document.getElementById('compartir-turnos-servicios-lista');
+                const todos = document.getElementById('compartir-turnos-servicio-todos');
+                if (!lista) return;
+                const habia = !!lista.querySelector('input[type="checkbox"]');
+                const previos = Array.from(lista.querySelectorAll('input[type="checkbox"]:checked')).map(function (cb) { return cb.value; });
                 const servicios = (store.servicios || []).filter(function (s) { return s.activo !== false; });
-                select.textContent = '';
+                lista.textContent = '';
                 servicios.forEach(function (s) {
-                    const opt = document.createElement('option');
-                    opt.value = String(s.id);
-                    opt.textContent = s.nombre || ('Servicio ' + s.id);
-                    select.appendChild(opt);
+                    const id = String(s.id);
+                    const label = document.createElement('label');
+                    label.className = 'servicio-item';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.id = 'compartir-turnos-servicio-' + id;
+                    cb.value = id;
+                    cb.checked = habia ? previos.indexOf(id) >= 0 : true;
+                    label.appendChild(cb);
+                    const span = document.createElement('span');
+                    span.textContent = s.nombre || ('Servicio ' + s.id);
+                    label.appendChild(span);
+                    lista.appendChild(label);
                 });
-                if (actual && Array.prototype.some.call(select.options, function (o) { return o.value === actual; })) {
-                    select.value = actual;
+                const cbs = lista.querySelectorAll('input[type="checkbox"]');
+                if (todos) {
+                    todos.checked = cbs.length > 0 && Array.prototype.every.call(cbs, function (c) { return c.checked; });
+                    todos.onchange = function () {
+                        cbs.forEach(function (c) { c.checked = todos.checked; });
+                    };
                 }
+                Array.prototype.forEach.call(cbs, function (c) {
+                    c.addEventListener('change', function () {
+                        if (todos) todos.checked = Array.prototype.every.call(cbs, function (x) { return x.checked; });
+                    });
+                });
                 const boton = document.getElementById('compartir-turnos-btn');
                 if (boton) boton.disabled = !servicios.length;
             }
 
-            function construirResumenTurnosDisponibles(dias, nombreServicio, url, nombreSalon) {
-                const conCupo = (dias || []).filter(function (d) {
-                    return d && d.ok !== false && Array.isArray(d.slots) && d.slots.length;
-                });
-                const lineas = [];
-                conCupo.slice(0, 4).forEach(function (d) {
-                    const horas = [];
-                    d.slots.forEach(function (slot) {
-                        const hora = String((slot && slot.hora) || '').slice(0, 5);
-                        if (/^\d{2}:\d{2}$/.test(hora) && horas.indexOf(hora) < 0) horas.push(hora);
+            function construirResumenTurnosDisponiblesMulti(resultados, nombreSalon, url) {
+                const lista = resultados || [];
+                const tieneCupo = function (r) {
+                    return r && r.dias && r.dias.some(function (d) {
+                        return d && d.ok !== false && Array.isArray(d.slots) && d.slots.length;
                     });
-                    if (!horas.length) return;
-                    const muestra = horas.slice(0, 6);
-                    lineas.push('• ' + shortDate(d.fecha) + ': ' + muestra.join(', ') +
-                        (horas.length > muestra.length ? ' …' : ''));
-                });
-                if (!lineas.length) return '';
-                const extraDias = conCupo.length - lineas.length;
-                return 'Hola! Tengo turnos disponibles en ' + (nombreSalon || 'mi salón') + ':\n' +
-                    lineas.join('\n') +
-                    (extraDias > 0 ? '\n… y ' + extraDias + ' día' + (extraDias === 1 ? '' : 's') + ' más con cupo' : '') +
-                    '\nServicio: ' + (nombreServicio || 'Servicio') +
-                    '\nReservá acá: ' + url;
+                };
+                const conCupo = lista.filter(tieneCupo);
+                if (!conCupo.length) return '';
+                const bloques = conCupo.map(function (r) {
+                    const nombre = r.servicio && r.servicio.nombre ? r.servicio.nombre : 'Servicio';
+                    const diasConCupo = r.dias.filter(function (d) {
+                        return d && d.ok !== false && Array.isArray(d.slots) && d.slots.length;
+                    });
+                    const lineas = [];
+                    diasConCupo.slice(0, 4).forEach(function (d) {
+                        const horas = [];
+                        d.slots.forEach(function (slot) {
+                            const hora = String((slot && slot.hora) || '').slice(0, 5);
+                            if (/^\d{2}:\d{2}$/.test(hora) && horas.indexOf(hora) < 0) horas.push(hora);
+                        });
+                        if (!horas.length) return;
+                        const muestra = horas.slice(0, 6);
+                        lineas.push('• ' + shortDate(d.fecha) + ': ' + muestra.join(', ') +
+                            (horas.length > muestra.length ? ' …' : ''));
+                    });
+                    if (!lineas.length) return '';
+                    const extraDias = diasConCupo.length - lineas.length;
+                    return 'Servicio: ' + nombre + '\n' + lineas.join('\n') +
+                        (extraDias > 0 ? '\n… y ' + extraDias + ' día' + (extraDias === 1 ? '' : 's') + ' más con cupo' : '');
+                }).filter(Boolean);
+                if (!bloques.length) return '';
+                const sinCupo = lista.filter(function (r) { return !tieneCupo(r); });
+                return 'Hola! Tengo turnos disponibles en ' + (nombreSalon || 'mi salón') + ':\n\n' +
+                    bloques.join('\n\n') +
+                    (sinCupo.length > 0 ? '\n\nSin cupo: ' + sinCupo.map(function (r) {
+                        return r.servicio && r.servicio.nombre ? r.servicio.nombre : 'Servicio';
+                    }).join(', ') : '') +
+                    '\n\nReservá acá: ' + url;
             }
 
             async function pedirDisponibilidadParaCompartir(servicioId) {
@@ -16611,27 +16683,32 @@
 
             async function compartirTurnosDisponibles() {
                 const boton = document.getElementById('compartir-turnos-btn');
-                const select = document.getElementById('compartir-turnos-servicio');
+                const todos = document.getElementById('compartir-turnos-servicio-todos');
+                const lista = document.getElementById('compartir-turnos-servicios-lista');
                 const estado = document.getElementById('compartir-turnos-estado');
-                if (!boton || !select) return;
-                const servicioId = Number(select.value);
-                if (!servicioId) {
+                if (!boton || !todos || !lista) return;
+                const servicios = Array.from(lista.querySelectorAll('input[type="checkbox"]:checked')).map(function (cb) {
+                    return { id: String(cb.value), nombre: cb.parentElement.querySelector('span').textContent };
+                });
+                if (!servicios.length) {
                     if (estado) estado.textContent = 'No hay servicios activos para compartir.';
                     return;
                 }
-                const nombreServicio = select.options[select.selectedIndex]
-                    ? select.options[select.selectedIndex].textContent : '';
                 const textoOriginal = boton.textContent;
                 boton.disabled = true;
                 boton.textContent = 'Buscando turnos…';
                 if (estado) estado.textContent = 'Buscando disponibilidad…';
                 try {
-                    const dias = await pedirDisponibilidadParaCompartir(servicioId);
+                    const resultados = await Promise.all(servicios.map(function (s) {
+                        return pedirDisponibilidadParaCompartir(s.id).then(function (dias) {
+                            return { servicio: s, dias: dias };
+                        });
+                    }));
                     const url = urlReservaSalon();
-                    const texto = construirResumenTurnosDisponibles(dias, nombreServicio, url, contexto.nombreSalon);
+                    const texto = construirResumenTurnosDisponiblesMulti(resultados, contexto.nombreSalon, url);
                     if (!texto) {
                         if (estado) estado.textContent = 'No hay turnos disponibles en los próximos ' +
-                            COMPARTIR_TURNOS_DIAS + ' días para este servicio.';
+                            COMPARTIR_TURNOS_DIAS + ' días para los servicios seleccionados.';
                         return;
                     }
                     if (navigator.share) {
@@ -16687,24 +16764,42 @@
             // Reutiliza la consulta de rango y el armado del resumen del bloque
             // de Ajustes; siempre muestra lo que ya está publicado en la DB.
             function pintarCompartirTurnosServiciosModal() {
-                const select = document.getElementById('profesional-compartir-servicio');
-                if (!select) return;
-                const actual = select.value;
+                const lista = document.getElementById('profesional-compartir-servicios-lista');
+                const todos = document.getElementById('profesional-compartir-servicio-todos');
+                if (!lista) return;
+                const habia = !!lista.querySelector('input[type="checkbox"]');
+                const previos = Array.from(lista.querySelectorAll('input[type="checkbox"]:checked')).map(function (cb) { return cb.value; });
                 const servicios = (store.servicios || []).filter(function (s) {
                     return s && s.activo !== false;
                 });
-                select.textContent = '';
+                lista.textContent = '';
                 servicios.forEach(function (s) {
-                    const opt = document.createElement('option');
-                    opt.value = String(s.id);
-                    opt.textContent = s.nombre || ('Servicio ' + s.id);
-                    select.appendChild(opt);
+                    const id = String(s.id);
+                    const label = document.createElement('label');
+                    label.className = 'servicio-item';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.id = 'profesional-compartir-servicio-' + id;
+                    cb.value = id;
+                    cb.checked = habia ? previos.indexOf(id) >= 0 : true;
+                    label.appendChild(cb);
+                    const span = document.createElement('span');
+                    span.textContent = s.nombre || ('Servicio ' + s.id);
+                    label.appendChild(span);
+                    lista.appendChild(label);
                 });
-                if (actual && Array.prototype.some.call(select.options, function (o) {
-                    return o.value === actual;
-                })) {
-                    select.value = actual;
+                const cbs = lista.querySelectorAll('input[type="checkbox"]');
+                if (todos) {
+                    todos.checked = cbs.length > 0 && Array.prototype.every.call(cbs, function (c) { return c.checked; });
+                    todos.onchange = function () {
+                        cbs.forEach(function (c) { c.checked = todos.checked; });
+                    };
                 }
+                Array.prototype.forEach.call(cbs, function (c) {
+                    c.addEventListener('change', function () {
+                        if (todos) todos.checked = Array.prototype.every.call(cbs, function (x) { return x.checked; });
+                    });
+                });
                 const boton = document.getElementById('profesional-compartir-btn');
                 if (boton) boton.disabled = !servicios.length;
                 const estado = document.getElementById('profesional-compartir-estado');
@@ -16713,9 +16808,10 @@
 
             async function compartirTurnosDesdeModal() {
                 const boton = document.getElementById('profesional-compartir-btn');
-                const select = document.getElementById('profesional-compartir-servicio');
+                const todos = document.getElementById('profesional-compartir-servicio-todos');
+                const lista = document.getElementById('profesional-compartir-servicios-lista');
                 const estado = document.getElementById('profesional-compartir-estado');
-                if (!boton || !select || !profesionalEditando) return;
+                if (!boton || !todos || !lista || !profesionalEditando) return;
                 if (!horariosProfesionalCargados) {
                     if (estado) estado.textContent = 'No se pudieron cargar los horarios. Cerrá y volvé a abrir para compartir.';
                     return;
@@ -16724,21 +16820,25 @@
                     if (estado) estado.textContent = 'Hay cambios sin publicar. Tocá "Guardar y publicar" antes de compartir: se comparte lo que ya está publicado en la base.';
                     return;
                 }
-                const servicioId = Number(select.value);
-                if (!servicioId) {
+                const servicios = Array.from(lista.querySelectorAll('input[type="checkbox"]:checked')).map(function (cb) {
+                    return { id: String(cb.value), nombre: cb.parentElement.querySelector('span').textContent };
+                });
+                if (!servicios.length) {
                     if (estado) estado.textContent = 'No hay servicios activos para compartir.';
                     return;
                 }
-                const nombreServicio = select.options[select.selectedIndex]
-                    ? select.options[select.selectedIndex].textContent : '';
                 const textoOriginal = boton.textContent;
                 boton.disabled = true;
                 boton.textContent = 'Buscando turnos…';
                 if (estado) estado.textContent = 'Buscando disponibilidad publicada…';
                 try {
-                    const dias = await pedirDisponibilidadParaCompartir(servicioId);
+                    const resultados = await Promise.all(servicios.map(function (s) {
+                        return pedirDisponibilidadParaCompartir(s.id).then(function (dias) {
+                            return { servicio: s, dias: dias };
+                        });
+                    }));
                     const url = urlReservaSalon();
-                    const texto = construirResumenTurnosDisponibles(dias, nombreServicio, url, contexto.nombreSalon);
+                    const texto = construirResumenTurnosDisponiblesMulti(resultados, contexto.nombreSalon, url);
                     if (!texto) {
                         const dur = duracionMaximaActiva();
                         const recordatorio = dur.minutos > 0
@@ -16746,7 +16846,7 @@
                               ' min; si los inicios se superponen, solo se podrá reservar uno por vez.'
                             : ' Revisá que los días tengan casillas marcadas como inicios disponibles.';
                         if (estado) estado.textContent = 'No hay turnos publicados disponibles en los próximos ' +
-                            COMPARTIR_TURNOS_DIAS + ' días para este servicio.' + recordatorio;
+                            COMPARTIR_TURNOS_DIAS + ' días para los servicios seleccionados.' + recordatorio;
                         return;
                     }
                     if (navigator.share) {

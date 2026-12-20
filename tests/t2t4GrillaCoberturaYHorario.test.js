@@ -165,7 +165,8 @@ test('T4 · Mi horario está en el menú lateral y abre el modal propio', () => 
 });
 
 test('T4 · Compartir turnos disponibles vive en el modal y usa el flujo publicado', () => {
-  assert.match(index, /id="profesional-compartir-servicio"/);
+  assert.match(index, /id="profesional-compartir-servicio-todos"/);
+  assert.match(index, /id="profesional-compartir-servicios-lista"/);
   assert.match(index, /id="profesional-compartir-btn"[^>]*>Compartir turnos disponibles<\/button>/);
   assert.match(index, /id="profesional-compartir-estado"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(index, /Se comparte la disponibilidad ya publicada en la base, no los cambios sin guardar\./);
@@ -178,8 +179,9 @@ test('T4 · Compartir turnos disponibles vive en el modal y usa el flujo publica
 
   const fn = entre(index, 'async function compartirTurnosDesdeModal() {', "const compartirProfesionalBtn = document.getElementById('profesional-compartir-btn');");
   assert.match(fn, /hayCambiosHorarioSinPublicar\(\)/);
-  assert.match(fn, /await pedirDisponibilidadParaCompartir\(servicioId\)/);
-  assert.match(fn, /construirResumenTurnosDisponibles\(dias, nombreServicio, url, contexto\.nombreSalon\)/);
+  assert.match(fn, /Promise\.all\(servicios/);
+  assert.match(fn, /pedirDisponibilidadParaCompartir\(s\.id\)/);
+  assert.match(fn, /construirResumenTurnosDisponiblesMulti\(resultados, contexto\.nombreSalon, url\)/);
   assert.match(fn, /No hay turnos publicados disponibles en los próximos/);
   assert.match(fn, /casillas marcadas como inicios/);
   assert.match(fn, /se superponen/);
