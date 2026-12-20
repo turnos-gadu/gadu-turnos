@@ -113,3 +113,32 @@ test('tramo 1 · owner tiene acceso directo y la lista muestra estado del horari
   assert.match(index, /horariosSalon === null/);
   assert.match(index, /\.from\('profesional_horarios'\)/);
 });
+
+test('index · grilla semanal en móvil (≤640px) sin min-width fijo y con las 7 columnas visibles', () => {
+  // El bloque @media de la grilla viene después de las reglas base.
+  const inicio = index.indexOf('@media (max-width: 640px) {');
+  assert.ok(inicio >= 0, 'falta el @media (max-width: 640px) de la grilla semanal');
+  let i = index.indexOf('{', inicio);
+  let nivel = 0;
+  let fin = -1;
+  for (let k = i; k < index.length; k++) {
+    if (index[k] === '{') nivel++;
+    else if (index[k] === '}') { nivel--; if (nivel === 0) { fin = k + 1; break; } }
+  }
+  assert.ok(fin > inicio, 'bloque @media sin cierre');
+  const movil = index.slice(inicio, fin);
+
+  // En móvil la tabla no exige el ancho mínimo de escritorio y entra en el modal.
+  assert.match(movil, /\.semana-grid-wrap\s*\{[^}]*min-width:\s*0;[^}]*\}/);
+  assert.match(movil, /\.semana-grid\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*table-layout:\s*fixed;/s);
+  assert.match(movil, /\.semana-grid\s*\{[^}]*border-spacing:\s*2px;/);
+  assert.match(movil, /\.semana-grid th\s*\{[^}]*font-size:\s*10px;/);
+  assert.match(movil, /\.semana-grid th\.semana-hora\s*\{[^}]*width:\s*34px;/);
+  assert.match(movil, /\.semana-grid \.semana-celda\s*\{[^}]*min-height:\s*28px;/);
+  assert.match(movil, /\.semana-grid \.semana-celda\.seleccionada::after\s*\{[^}]*line-height:\s*26px;/);
+
+  // La vista de escritorio se conserva: la regla base mantiene el min-width: 640px.
+  const baseInicio = index.indexOf('.semana-grid-wrap');
+  const base = index.slice(baseInicio, baseInicio + 600);
+  assert.match(base, /\.semana-grid\s*\{[^}]*min-width:\s*640px;/);
+});

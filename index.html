@@ -5328,6 +5328,17 @@
         .semana-color.rojo { background: #f3c6c6; border-color: #c76b6b; }
         .semana-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; color: var(--ink-soft); }
         .semana-controles select { min-height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); padding: 4px 7px; }
+        /* Grilla semanal en móvil: las 7 columnas Lun–Dom entran sin scroll horizontal.
+           La regla base de escritorio (min-width: 640px) queda intacta para > 640px. */
+        @media (max-width: 640px) {
+            .semana-grid-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
+            .semana-grid { width: 100%; min-width: 0; max-width: 100%; table-layout: fixed; border-spacing: 2px; padding: 4px 2px; }
+            .semana-grid th { font-size: 10px; padding: 2px 0; white-space: nowrap; }
+            .semana-grid th.semana-hora { width: 34px; font-size: 10px; padding-right: 2px; }
+            .semana-grid td { padding: 0; }
+            .semana-grid .semana-celda { min-height: 28px; }
+            .semana-grid .semana-celda.seleccionada::after { font-size: 11px; line-height: 26px; }
+        }
         .cobertura-aviso {
             margin: 10px 0 0; padding: 10px 12px;
             border: 1px solid var(--line); border-radius: 10px;
